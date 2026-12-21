@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "عبد الرحمن السديس",
+    "slug": "abdulrahman-alsudais-quran",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "splash": { "backgroundColor": "#071D18" },
+    "android": { "package": "com.ous.tech.alsudaisquran", "versionCode": 1 },
+    "plugins": ["expo-av"]
+  }
+}
