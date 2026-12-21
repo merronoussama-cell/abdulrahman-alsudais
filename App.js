@@ -92,7 +92,9 @@ export default function App() {
     setPosition(Math.floor((playerStatus.currentTime || 0) * 1000));
     setDuration(Math.floor((playerStatus.duration || 0) * 1000));
     if (playerStatus.error) setError('حدث خطأ أثناء تشغيل الملف الصوتي.');
-    if (playerStatus.didJustFinish && !finishedRef.current) {
+    if (!playerStatus.didJustFinish) {
+      finishedRef.current = false;
+    } else if (!finishedRef.current) {
       finishedRef.current = true;
       const active = currentRef.current;
       const list = surahsRef.current;
@@ -125,7 +127,6 @@ export default function App() {
       currentRef.current = item;
       setPosition(0);
       setDuration(0);
-      finishedRef.current = false;
       player.replace(audioUrl);
       player.setActiveForLockScreen(true, {
         title: `سورة ${item.name}`,
@@ -251,7 +252,7 @@ export default function App() {
         <View style={styles.controls}>
           <Text style={styles.time}>{time(position)}</Text>
           <TouchableOpacity style={styles.control} onPress={() => moveTrack(-1)}><Text style={styles.controlText}>«</Text></TouchableOpacity>
-          <TouchableOpacity style={styles.control} onPress={() => { if (current) { finishedRef.current = false; player.seekTo(0).then(() => player.play()); } }}><Text style={styles.controlText}>↻</Text></TouchableOpacity>
+          <TouchableOpacity style={styles.control} onPress={() => { if (current) { finishedRef.current = true; player.seekTo(0).then(() => player.play()); } }}><Text style={styles.controlText}>↻</Text></TouchableOpacity>
           <TouchableOpacity style={styles.mainControl} onPress={togglePlayback} disabled={audioLoading || loading}>
             {audioLoading ? <ActivityIndicator color="#071D18" /> : <Text style={styles.mainControlText}>{playing ? 'Ⅱ' : '▶'}</Text>}
           </TouchableOpacity>
