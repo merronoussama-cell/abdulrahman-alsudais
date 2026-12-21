@@ -1,8 +1,27 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActivityIndicator, FlatList, Image, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useFonts } from '@expo-google-fonts/amiri-quran/useFonts';
 import { AmiriQuran_400Regular } from '@expo-google-fonts/amiri-quran/400Regular';
+
+const ADHKAR_CATEGORIES = [
+ {id:'morning',title:'أذكار الصباح',subtitle:'ابدأ يومك بذكر الله',icon:'☀',items:[
+  {id:'m1',text:'الحَمْدُ لِلَّهِ وَحْدَهُ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى مَنْ لَا نَبِيَّ بَعْدَهُ',count:1,reference:'حصن المسلم، باب أذكار الصباح والمساء، الذكر 95؛ أبو داود 3667، وحسنه الألباني في صحيح أبي داود.'},
+  {id:'m2',text:'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ: عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ',count:3,reference:'صحيح مسلم 2726؛ حصن المسلم، باب أذكار الصباح والمساء.'},
+  {id:'m3',text:'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا',count:1,reference:'سنن ابن ماجه 925، وعمل اليوم والليلة لابن السني 54؛ نقل حصن المسلم تحسين إسناده.'},
+  {id:'m4',text:'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ',count:100,reference:'صحيح البخاري 6307، وصحيح مسلم 2702؛ مائة مرة في اليوم.'}
+ ]},
+ {id:'evening',title:'أذكار المساء',subtitle:'اختم يومك بالذكر',icon:'☾',items:[
+  {id:'e1',text:'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ',count:3,reference:'ورد في حصن المسلم ثلاث مرات إذا أمسى؛ أخرجه أحمد والنسائي والترمذي، مع تخريج الحديث في الكتاب.'},
+  {id:'e2',text:'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ',count:10,reference:'رواه الطبراني؛ ذكر حصن المسلم أن له إسناداً جيداً، عشراً حين يصبح وعشراً حين يمسي.'}
+ ]},
+ {id:'waking',title:'أذكار الاستيقاظ',subtitle:'أول ما تقوله عند الاستيقاظ',icon:'◉',items:[
+  {id:'w1',text:'الحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا، وَإِلَيْهِ النُّشُورُ',count:1,reference:'صحيح البخاري 6312؛ حصن المسلم، باب أذكار الاستيقاظ من النوم.'},
+  {id:'w2',text:'الحَمْدُ لِلَّهِ الَّذِي عَافَانِي فِي جَسَدِي، وَرَدَّ عَلَيَّ رُوحِي، وَأَذِنَ لِي بِذِكْرِهِ',count:1,reference:'سنن الترمذي 3401؛ حصن المسلم، باب أذكار الاستيقاظ من النوم.'}
+ ]}
+];
+const ADHKAR_SOURCE = 'حصن المسلم من أذكار الكتاب والسنة، د. سعيد بن علي بن وهف القحطاني، النسخة العربية المنشورة في بوابة رسالة الحرمين.';
 
 const API = 'https://api.mp3quran.net/v4';
 const INK = '#171714';
@@ -362,7 +381,7 @@ export default function App() {
 
       {screen === 'quran' && <ModulePlaceholder title="القرآن المكتوب" subtitle="المصحف بالرسم العثماني" description="نعمل على إدراج نص قرآني موثّق من مصدره، مع مراجعة سلامة الرسم والآيات قبل إتاحته للقراءة." icon="▤" />}
       {screen === 'hadith' && <ModulePlaceholder title="الأحاديث النبوية" subtitle="مكتبة حديث موثّقة" description="لن نعرض أحاديث قبل استيراد نصوصها ومراجعها ودرجاتها من مصادر يمكن التحقق منها." icon="▥" />}
-      {screen === 'adhkar' && <ModulePlaceholder title="الأذكار" subtitle="وردك اليومي" description="تُجهّز مكتبة الأذكار مع النصوص والمراجع وعدد التكرارات، دون إنشاء نصوص أو نسبتها بلا مصدر." icon="۞" />}
+      {screen === 'adhkar' && <AdhkarScreen onBack={() => setScreen('home')} />}
       {screen === 'plant' && (
         <ScrollView contentContainerStyle={styles.plantPage}>
           <Text style={styles.pageTitle}>رحلة نبتتك</Text>
@@ -419,6 +438,34 @@ export default function App() {
   );
 }
 
+
+function AdhkarScreen({ onBack }) {
+ const [selected,setSelected]=useState(null),[index,setIndex]=useState(0),[counts,setCounts]=useState({}),[completed,setCompleted]=useState({}),[loaded,setLoaded]=useState(false),[finished,setFinished]=useState(false);
+ const storageKey='nabta.adhkar.progress.v1';
+ const d=new Date(),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ useEffect(()=>{AsyncStorage.getItem(storageKey).then(raw=>{if(raw){const v=JSON.parse(raw);if(v.day===day){setCounts(v.counts||{});setCompleted(v.completed||{});}}}).catch(()=>{}).finally(()=>setLoaded(true));},[]);
+ useEffect(()=>{if(loaded)AsyncStorage.setItem(storageKey,JSON.stringify({day,counts,completed})).catch(()=>{});},[loaded,counts,completed]);
+ const open=c=>{setSelected(c);setIndex(0);setFinished(!!completed[c.id]);};
+ const item=selected?.items[index],key=item&&selected.id+':'+item.id,count=item?(counts[key]||0):0;
+ const add=()=>{if(!item)return;const n=Math.min(item.count,count+1);setCounts(p=>({...p,[key]:n}));if(n>=item.count){if(index<selected.items.length-1)setIndex(i=>i+1);else{setCompleted(p=>({...p,[selected.id]:true}));setFinished(true);}}};
+ const reset=()=>{setCounts(p=>{const n={...p};selected.items.forEach(x=>delete n[selected.id+':'+x.id]);return n;});setCompleted(p=>({...p,[selected.id]:false}));setIndex(0);setFinished(false);};
+ if(!loaded)return <View style={styles.placeholderPage}><ActivityIndicator color={INK}/><Text style={styles.pageSub}>جارٍ استعادة تقدمك...</Text></View>;
+ if(!selected)return <ScrollView style={{flex:1}} contentContainerStyle={styles.adhkarPage}>
+  <View style={styles.adhkarHeader}><TouchableOpacity style={styles.adhkarBack} onPress={onBack}><Text style={styles.adhkarBackText}>‹</Text></TouchableOpacity><View style={{flex:1,alignItems:'flex-end'}}><Text style={styles.pageTitle}>الأذكار</Text><Text style={styles.pageSub}>اختر وردك اليومي</Text></View></View>
+  {ADHKAR_CATEGORIES.map(c=>{const done=!!completed[c.id],n=c.items.filter(x=>(counts[c.id+':'+x.id]||0)>=x.count).length;return <TouchableOpacity key={c.id} style={styles.adhkarCategory} onPress={()=>open(c)} activeOpacity={.82}><View style={styles.adhkarCategoryIcon}><Text style={styles.adhkarCategoryIconText}>{c.icon}</Text></View><View style={styles.adhkarCategoryCopy}><Text style={styles.adhkarCategoryTitle}>{c.title}</Text><Text style={styles.adhkarCategorySub}>{c.subtitle}</Text><Text style={styles.adhkarCategoryProgress}>{done?'اكتمل الورد':n+' من '+c.items.length+' أذكار مكتملة'}</Text></View><Text style={styles.adhkarChevron}>‹</Text></TouchableOpacity>;})}
+  <View style={styles.adhkarSource}><Text style={styles.adhkarSourceTitle}>مصدر النصوص</Text><Text style={styles.adhkarSourceText}>{ADHKAR_SOURCE}</Text></View>
+ </ScrollView>;
+ if(finished)return <View style={styles.adhkarPage}><View style={styles.adhkarHeader}><TouchableOpacity style={styles.adhkarBack} onPress={()=>setSelected(null)}><Text style={styles.adhkarBackText}>‹</Text></TouchableOpacity><Text style={styles.pageTitle}>{selected.title}</Text></View><View style={styles.adhkarComplete}><Text style={styles.adhkarCompleteIcon}>✓</Text><Text style={styles.adhkarCompleteTitle}>أتممت هذا الورد</Text><Text style={styles.adhkarCompleteSub}>تقبّل الله منك. تم حفظ تقدمك على هذا الجهاز.</Text><TouchableOpacity style={styles.adhkarPrimaryButton} onPress={()=>setSelected(null)}><Text style={styles.adhkarPrimaryText}>العودة إلى الأذكار</Text></TouchableOpacity><TouchableOpacity style={styles.adhkarSecondaryButton} onPress={reset}><Text style={styles.adhkarSecondaryText}>إعادة الورد</Text></TouchableOpacity></View></View>;
+ return <ScrollView style={{flex:1}} contentContainerStyle={styles.adhkarPage}>
+  <View style={styles.adhkarHeader}><TouchableOpacity style={styles.adhkarBack} onPress={()=>setSelected(null)}><Text style={styles.adhkarBackText}>‹</Text></TouchableOpacity><View style={{flex:1,alignItems:'flex-end'}}><Text style={styles.pageTitle}>{selected.title}</Text><Text style={styles.pageSub}>الذكر {index+1} من {selected.items.length}</Text></View></View>
+  <View style={styles.adhkarProgressTrack}><View style={[styles.adhkarProgressFill,{width:((index+1)/selected.items.length*100)+'%'}]}/></View>
+  <View style={styles.adhkarCard}><Text style={styles.adhkarNumber}>الذكر {index+1}</Text><Text style={styles.adhkarText}>{item.text}</Text><View style={styles.adhkarDivider}/><Text style={styles.adhkarRepeat}>عدد التكرارات: {item.count} {item.count===1?'مرة':'مرات'}</Text><Text style={styles.adhkarReference}>{item.reference}</Text></View>
+  <View style={styles.adhkarCounterArea}><Text style={styles.adhkarCounterHint}>اقرأ الذكر كاملاً ثم اضغط على الدائرة</Text><TouchableOpacity style={styles.adhkarCounter} onPress={add} activeOpacity={.78}><Text style={styles.adhkarCounterValue}>{count}</Text><Text style={styles.adhkarCounterOf}>/ {item.count}</Text></TouchableOpacity><Text style={styles.adhkarCounterFoot}>{count>=item.count?'اكتمل الذكر':'اضغط بعد كل قراءة كاملة'}</Text></View>
+  <View style={styles.adhkarActions}><TouchableOpacity style={styles.adhkarSecondaryButton} onPress={()=>setIndex(i=>Math.max(0,i-1))} disabled={index===0}><Text style={styles.adhkarSecondaryText}>الذكر السابق</Text></TouchableOpacity><TouchableOpacity style={styles.adhkarSecondaryButton} onPress={()=>setIndex(i=>Math.min(selected.items.length-1,i+1))} disabled={index===selected.items.length-1}><Text style={styles.adhkarSecondaryText}>التالي</Text></TouchableOpacity></View>
+  <Text style={styles.adhkarSaveNote}>يُحفظ تقدمك تلقائياً على هذا الجهاز خلال اليوم.</Text>
+ </ScrollView>;
+}
+
 function NavItem({ label, icon, active, onPress }) {
   return <TouchableOpacity style={styles.navItem} onPress={onPress} activeOpacity={0.75}><Text style={[styles.navIcon, active && styles.navActive]}>{icon}</Text><Text style={[styles.navLabel, active && styles.navActive]}>{label}</Text></TouchableOpacity>;
 }
@@ -428,6 +475,46 @@ function ModulePlaceholder({ title, subtitle, description, icon }) {
 }
 
 const styles = StyleSheet.create({
+ adhkarPage:{flexGrow:1,paddingHorizontal:18,paddingTop:16,paddingBottom:120},
+ adhkarHeader:{flexDirection:'row-reverse',alignItems:'center',gap:14,marginBottom:18},
+ adhkarBack:{width:46,height:46,borderRadius:23,backgroundColor:PAPER,borderWidth:1,borderColor:LINE,alignItems:'center',justifyContent:'center'},
+ adhkarBackText:{color:INK,fontSize:30,lineHeight:34},
+ adhkarCategory:{minHeight:104,backgroundColor:PAPER,borderWidth:1,borderColor:LINE,borderRadius:22,padding:14,flexDirection:'row-reverse',alignItems:'center',marginBottom:12},
+ adhkarCategoryIcon:{width:56,height:56,borderRadius:18,backgroundColor:CREAM,alignItems:'center',justifyContent:'center'},
+ adhkarCategoryIconText:{color:INK,fontSize:26},
+ adhkarCategoryCopy:{flex:1,alignItems:'flex-end',marginHorizontal:12},
+ adhkarCategoryTitle:{color:INK,fontSize:16,fontWeight:'900'},
+ adhkarCategorySub:{color:MUTED,fontSize:11,marginTop:4},
+ adhkarCategoryProgress:{color:MUTED,fontSize:10,marginTop:7},
+ adhkarChevron:{color:INK,fontSize:30},
+ adhkarSource:{backgroundColor:'#EAE3D7',borderRadius:18,padding:15,marginTop:8},
+ adhkarSourceTitle:{color:INK,fontSize:12,fontWeight:'900',textAlign:'right'},
+ adhkarSourceText:{color:MUTED,fontSize:10,lineHeight:18,textAlign:'right',marginTop:6},
+ adhkarProgressTrack:{height:7,borderRadius:5,backgroundColor:'#E3DCCE',overflow:'hidden',marginBottom:16},
+ adhkarProgressFill:{height:7,backgroundColor:INK,borderRadius:5},
+ adhkarCard:{backgroundColor:PAPER,borderWidth:1,borderColor:LINE,borderRadius:24,padding:22,alignItems:'center'},
+ adhkarNumber:{color:MUTED,fontSize:12,fontWeight:'800'},
+ adhkarText:{color:INK,fontSize:23,lineHeight:43,textAlign:'center',marginTop:22},
+ adhkarDivider:{width:50,height:1,backgroundColor:LINE,marginVertical:18},
+ adhkarRepeat:{color:INK,fontSize:13,fontWeight:'900'},
+ adhkarReference:{color:MUTED,fontSize:10,lineHeight:18,textAlign:'center',marginTop:10},
+ adhkarCounterArea:{alignItems:'center',marginTop:24},
+ adhkarCounterHint:{color:MUTED,fontSize:12,marginBottom:14},
+ adhkarCounter:{width:142,height:142,borderRadius:71,backgroundColor:INK,borderWidth:6,borderColor:'#DED6C8',alignItems:'center',justifyContent:'center'},
+ adhkarCounterValue:{color:PAPER,fontSize:36,fontWeight:'900'},
+ adhkarCounterOf:{color:'#D8D1C5',fontSize:12},
+ adhkarCounterFoot:{color:MUTED,fontSize:11,marginTop:12},
+ adhkarActions:{flexDirection:'row-reverse',gap:10,marginTop:20},
+ adhkarSecondaryButton:{flex:1,minHeight:48,borderRadius:15,borderWidth:1,borderColor:LINE,backgroundColor:PAPER,alignItems:'center',justifyContent:'center',paddingHorizontal:10,marginTop:10},
+ adhkarSecondaryText:{color:INK,fontSize:12,fontWeight:'800'},
+ adhkarPrimaryButton:{width:'100%',minHeight:52,borderRadius:16,backgroundColor:INK,alignItems:'center',justifyContent:'center',marginTop:22},
+ adhkarPrimaryText:{color:PAPER,fontSize:13,fontWeight:'900'},
+ adhkarComplete:{flex:1,alignItems:'center',justifyContent:'center',paddingHorizontal:12},
+ adhkarCompleteIcon:{width:84,height:84,borderRadius:42,backgroundColor:INK,color:PAPER,textAlign:'center',textAlignVertical:'center',fontSize:42,overflow:'hidden'},
+ adhkarCompleteTitle:{color:INK,fontSize:24,fontWeight:'900',marginTop:20},
+ adhkarCompleteSub:{color:MUTED,fontSize:13,lineHeight:22,textAlign:'center',marginTop:9},
+ adhkarSaveNote:{color:MUTED,fontSize:10,textAlign:'center',marginTop:15},
+
   playerTopBar: { height: 64, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: CREAM, borderBottomWidth: 1, borderBottomColor: LINE },
   playerBackButton: { width: 48, height: 48, borderRadius: 24, backgroundColor: PAPER, borderWidth: 1, borderColor: LINE, alignItems: 'center', justifyContent: 'center' },
   playerBackText: { color: INK, fontSize: 34, lineHeight: 38, marginTop: -4 },
