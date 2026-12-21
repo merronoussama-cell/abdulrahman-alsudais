@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, SafeAreaView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { Audio } from 'expo-av';
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 
 const API = 'https://api.mp3quran.net/v4';
 const SURAH_NAMES = ['الفاتحة','البقرة','آل عمران','النساء','المائدة','الأنعام','الأعراف','الأنفال','التوبة','يونس','هود','يوسف','الرعد','إبراهيم','الحجر','النحل','الإسراء','الكهف','مريم','طه','الأنبياء','الحج','المؤمنون','النور','الفرقان','الشعراء','النمل','القصص','العنكبوت','الروم','لقمان','السجدة','الأحزاب','سبأ','فاطر','يس','الصافات','ص','الزمر','غافر','فصلت','الشورى','الزخرف','الدخان','الجاثية','الأحقاف','محمد','الفتح','الحجرات','ق','الذاريات','الطور','النجم','القمر','الرحمن','الواقعة','الحديد','المجادلة','الحشر','الممتحنة','الصف','الجمعة','المنافقون','التغابن','الطلاق','التحريم','الملك','القلم','الحاقة','المعارج','نوح','الجن','المزمل','المدثر','القيامة','الإنسان','المرسلات','النبأ','النازعات','عبس','التكوير','الانفطار','المطففين','الانشقاق','البروج','الطارق','الأعلى','الغاشية','الفجر','البلد','الشمس','الليل','الضحى','الشرح','التين','العلق','القدر','البينة','الزلزلة','العاديات','القارعة','التكاثر','العصر','الهمزة','الفيل','قريش','الماعون','الكوثر','الكافرون','النصر','المسد','الإخلاص','الفلق','الناس'];
@@ -17,6 +17,9 @@ async function getJson(url) {
 }
 
 export default function App() {
+  const player = useAudioPlayer(null, { updateInterval: 500 });
+  const playerStatus = useAudioPlayerStatus(player);
+  const finishedRef = useRef(false);
   const [recitationCode, setRecitationCode] = useState(null);
   const [reciterLabel, setReciterLabel] = useState('عبد الرحمن السديس');
   const [surahs, setSurahs] = useState(ALL_SURAHS);
@@ -28,7 +31,6 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
-  const soundRef = useRef(null);
   const currentRef = useRef(null);
   const surahsRef = useRef(ALL_SURAHS);
   const recitationCodeRef = useRef(null);
@@ -77,18 +79,32 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    Audio.setAudioModeAsync({
+    setAudioModeAsync({
       playsInSilentMode: true,
-      staysActiveInBackground: true,
-      interruptionModeAndroid: Audio.INTERRUPTION_MODE_ANDROID_DO_NOT_MIX,
-      shouldDuckAndroid: true,
-      playThroughEarpieceAndroid: false
-    }).catch(() => {});
+      shouldPlayInBackground: true,
+      interruptionMode: 'doNotMix'
+    }).catch(() => setError('تعذر تهيئة وضع الصوت بالخلفية.'));
     discoverReciter();
-    return () => {
-      if (soundRef.current) soundRef.current.unloadAsync().catch(() => {});
-    };
   }, [discoverReciter]);
+
+  useEffect(() => {
+    setPlaying(!!playerStatus.playing);
+    setPosition(Math.floor((playerStatus.currentTime || 0) * 1000));
+    setDuration(Math.floor((playerStatus.duration || 0) * 1000));
+    if (playerStatus.error) setError('حدث خطأ أثناء تشغيل الملف الصوتي.');
+    if (playerStatus.didJustFinish && !finishedRef.current) {
+      finishedRef.current = true;
+      const active = currentRef.current;
+      const list = surahsRef.current;
+      const index = active ? list.findIndex(surah => surah.number === active.number) : -1;
+      const next = index >= 0 ? list[index + 1] : null;
+      if (next) playSurah(next);
+      else {
+        setPlaying(false);
+        player.setActiveForLockScreen(false);
+      }
+    }
+  }, [playerStatus, player]);
 
   const playSurah = useCallback(async (item) => {
     const code = recitationCodeRef.current;
@@ -100,10 +116,6 @@ export default function App() {
     setAudioLoading(true);
     setError('');
     try {
-      const oldSound = soundRef.current;
-      soundRef.current = null;
-      if (oldSound) await oldSound.unloadAsync().catch(() => {});
-
       const payload = await getJson(`${API}/recitations/${code}/surahs/${item.number}`);
       const files = payload?.data?.files || {};
       const audioUrl = files.original?.url || files.mp3_64?.url || files.opus_48?.url;
@@ -113,28 +125,14 @@ export default function App() {
       currentRef.current = item;
       setPosition(0);
       setDuration(0);
-
-      const result = await Audio.Sound.createAsync(
-        { uri: audioUrl },
-        { shouldPlay: true, progressUpdateIntervalMillis: 500 },
-        status => {
-          if (!status.isLoaded) {
-            if (status.error) setError('حدث خطأ أثناء تشغيل الملف الصوتي.');
-            return;
-          }
-          setPlaying(status.isPlaying);
-          setPosition(status.positionMillis || 0);
-          setDuration(status.durationMillis || 0);
-          if (status.didJustFinish) {
-            const list = surahsRef.current;
-            const index = list.findIndex(surah => surah.number === item.number);
-            const next = index >= 0 ? list[index + 1] : null;
-            if (next) playSurah(next);
-            else setPlaying(false);
-          }
-        }
-      );
-      soundRef.current = result.sound;
+      finishedRef.current = false;
+      player.replace(audioUrl);
+      player.setActiveForLockScreen(true, {
+        title: `سورة ${item.name}`,
+        artist: 'عبد الرحمن السديس',
+        albumTitle: 'القرآن الكريم'
+      });
+      player.play();
     } catch (e) {
       setPlaying(false);
       setError(e.message || 'تعذر تشغيل التلاوة.');
@@ -145,21 +143,17 @@ export default function App() {
   }, []);
 
   const togglePlayback = useCallback(async () => {
-    if (!soundRef.current) {
-      const item = currentRef.current || surahsRef.current[0];
-      playSurah(item);
+    if (!currentRef.current) {
+      playSurah(surahsRef.current[0]);
       return;
     }
     try {
-      const status = await soundRef.current.getStatusAsync();
-      if (status.isLoaded) {
-        if (status.isPlaying) await soundRef.current.pauseAsync();
-        else await soundRef.current.playAsync();
-      }
+      if (playerStatus.playing) player.pause();
+      else player.play();
     } catch {
       setError('تعذر التحكم في مشغل الصوت. حاول تشغيل السورة من جديد.');
     }
-  }, [playSurah]);
+  }, [playSurah, player, playerStatus.playing]);
 
   const moveTrack = useCallback((direction) => {
     const list = surahsRef.current;
@@ -257,7 +251,7 @@ export default function App() {
         <View style={styles.controls}>
           <Text style={styles.time}>{time(position)}</Text>
           <TouchableOpacity style={styles.control} onPress={() => moveTrack(-1)}><Text style={styles.controlText}>«</Text></TouchableOpacity>
-          <TouchableOpacity style={styles.control} onPress={() => current && playSurah(current)}><Text style={styles.controlText}>↻</Text></TouchableOpacity>
+          <TouchableOpacity style={styles.control} onPress={() => { if (current) { finishedRef.current = false; player.seekTo(0).then(() => player.play()); } }}><Text style={styles.controlText}>↻</Text></TouchableOpacity>
           <TouchableOpacity style={styles.mainControl} onPress={togglePlayback} disabled={audioLoading || loading}>
             {audioLoading ? <ActivityIndicator color="#071D18" /> : <Text style={styles.mainControlText}>{playing ? 'Ⅱ' : '▶'}</Text>}
           </TouchableOpacity>
