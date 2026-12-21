@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, SafeAreaView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { useFonts } from '@expo-google-fonts/amiri-quran/useFonts';
+import { AmiriQuran_400Regular } from '@expo-google-fonts/amiri-quran/400Regular';
 
 const API = 'https://api.mp3quran.net/v4';
 const SURAH_NAMES = ['الفاتحة','البقرة','آل عمران','النساء','المائدة','الأنعام','الأعراف','الأنفال','التوبة','يونس','هود','يوسف','الرعد','إبراهيم','الحجر','النحل','الإسراء','الكهف','مريم','طه','الأنبياء','الحج','المؤمنون','النور','الفرقان','الشعراء','النمل','القصص','العنكبوت','الروم','لقمان','السجدة','الأحزاب','سبأ','فاطر','يس','الصافات','ص','الزمر','غافر','فصلت','الشورى','الزخرف','الدخان','الجاثية','الأحقاف','محمد','الفتح','الحجرات','ق','الذاريات','الطور','النجم','القمر','الرحمن','الواقعة','الحديد','المجادلة','الحشر','الممتحنة','الصف','الجمعة','المنافقون','التغابن','الطلاق','التحريم','الملك','القلم','الحاقة','المعارج','نوح','الجن','المزمل','المدثر','القيامة','الإنسان','المرسلات','النبأ','النازعات','عبس','التكوير','الانفطار','المطففين','الانشقاق','البروج','الطارق','الأعلى','الغاشية','الفجر','البلد','الشمس','الليل','الضحى','الشرح','التين','العلق','القدر','البينة','الزلزلة','العاديات','القارعة','التكاثر','العصر','الهمزة','الفيل','قريش','الماعون','الكوثر','الكافرون','النصر','المسد','الإخلاص','الفلق','الناس'];
@@ -17,6 +19,8 @@ async function getJson(url) {
 }
 
 export default function App() {
+  const [fontsLoaded] = useFonts({ AmiriQuran_400Regular });
+  const [showIntro, setShowIntro] = useState(true);
   const player = useAudioPlayer(null, { updateInterval: 500 });
   const playerStatus = useAudioPlayerStatus(player);
   const finishedRef = useRef(false);
@@ -35,6 +39,12 @@ export default function App() {
   const surahsRef = useRef(ALL_SURAHS);
   const recitationCodeRef = useRef(null);
   const loadingRef = useRef(false);
+
+  useEffect(() => {
+    if (!fontsLoaded) return;
+    const timer = setTimeout(() => setShowIntro(false), 2600);
+    return () => clearTimeout(timer);
+  }, [fontsLoaded]);
 
   useEffect(() => {
     currentRef.current = current;
@@ -175,6 +185,21 @@ export default function App() {
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   };
 
+  if (showIntro) {
+    return (
+      <SafeAreaView style={styles.splashSafe}>
+        <StatusBar barStyle="light-content" backgroundColor="#0B2A22" />
+        <View style={styles.splashContent}>
+          <View style={styles.splashMark}><Text style={styles.splashMarkText}>۞</Text></View>
+          <Text style={styles.splashDhikr}>سبحان الله وبحمده{"\n"}سبحان الله العظيم</Text>
+          <View style={styles.splashDivider} />
+          <Text style={styles.splashBrand}>القرآن الكريم</Text>
+          <Text style={styles.splashSubtitle}>بصوت الشيخ عبد الرحمن السديس</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="light-content" backgroundColor="#071D18" />
@@ -265,6 +290,14 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  splashSafe: { flex: 1, backgroundColor: '#0B2A22' },
+  splashContent: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
+  splashMark: { width: 62, height: 62, borderRadius: 31, borderWidth: 1, borderColor: '#B8A477', alignItems: 'center', justifyContent: 'center', marginBottom: 34 },
+  splashMarkText: { color: '#E8DFC9', fontSize: 34 },
+  splashDhikr: { color: '#F7F3E8', fontFamily: 'AmiriQuran_400Regular', fontSize: 34, lineHeight: 66, textAlign: 'center', writingDirection: 'rtl' },
+  splashDivider: { width: 54, height: 1, backgroundColor: '#B8A477', marginTop: 30, marginBottom: 20 },
+  splashBrand: { color: '#F7F3E8', fontSize: 22, fontWeight: '700' },
+  splashSubtitle: { color: '#C5B994', fontSize: 12, marginTop: 7 },
   safe: { flex: 1, backgroundColor: '#071D18' },
   header: { alignItems: 'center', paddingTop: 24, paddingBottom: 22, backgroundColor: '#0B2A22', borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   logo: { width: 58, height: 58, borderRadius: 29, borderWidth: 1, borderColor: '#B99A55', alignItems: 'center', justifyContent: 'center', marginBottom: 9 },
