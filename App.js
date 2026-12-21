@@ -19,7 +19,7 @@ async function getJson(url) {
 }
 
 export default function App() {
-  const [fontsLoaded] = useFonts({ AmiriQuran_400Regular });
+  const [fontsLoaded, fontError] = useFonts({ AmiriQuran_400Regular });
   const [showIntro, setShowIntro] = useState(true);
   const player = useAudioPlayer(null, { updateInterval: 500 });
   const playerStatus = useAudioPlayerStatus(player);
@@ -41,10 +41,10 @@ export default function App() {
   const loadingRef = useRef(false);
 
   useEffect(() => {
-    if (!fontsLoaded) return;
+    if (!fontsLoaded && !fontError) return;
     const timer = setTimeout(() => setShowIntro(false), 2600);
     return () => clearTimeout(timer);
-  }, [fontsLoaded]);
+  }, [fontsLoaded, fontError]);
 
   useEffect(() => {
     currentRef.current = current;
