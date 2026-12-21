@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Linking } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActivityIndicator, FlatList, Image, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useFonts } from '@expo-google-fonts/amiri-quran/useFonts';
 import { AmiriQuran_400Regular } from '@expo-google-fonts/amiri-quran/400Regular';
+import { QURAN_SURAHS } from './src/data/quran';
 
 const ADHKAR_CATEGORIES = [
  {
@@ -1067,7 +1069,7 @@ export default function App() {
         </View>
       )}
 
-      {screen === 'quran' && <ModulePlaceholder title="القرآن المكتوب" subtitle="المصحف بالرسم العثماني" description="نعمل على إدراج نص قرآني موثّق من مصدره، مع مراجعة سلامة الرسم والآيات قبل إتاحته للقراءة." icon="▤" />}
+      {screen === 'quran' && <QuranReader onBack={showBack} />}
       {screen === 'hadith' && <ModulePlaceholder title="الأحاديث النبوية" subtitle="مكتبة حديث موثّقة" description="لن نعرض أحاديث قبل استيراد نصوصها ومراجعها ودرجاتها من مصادر يمكن التحقق منها." icon="▥" />}
       {screen === 'adhkar' && <AdhkarScreen onBack={() => setScreen('home')} />}
       {screen === 'plant' && (
@@ -1126,6 +1128,68 @@ export default function App() {
   );
 }
 
+
+
+function QuranReader({ onBack }) {
+  const [selected, setSelected] = useState(null);
+  const [search, setSearch] = useState('');
+  const [fontSize, setFontSize] = useState(25);
+  const filtered = QURAN_SURAHS.filter(item => !search.trim() || item.name.includes(search.trim()) || String(item.number).includes(search.trim()));
+  const goSurah = direction => {
+    if (!selected) return;
+    const next = QURAN_SURAHS[selected.number - 1 + direction];
+    if (next) setSelected(next);
+  };
+  if (!selected) return (
+    <View style={{flex:1,paddingHorizontal:18,paddingTop:12,paddingBottom:120}}>
+      <View style={{flexDirection:'row-reverse',alignItems:'center',marginBottom:14}}>
+        <TouchableOpacity style={styles.adhkarBack} onPress={onBack}><Text style={styles.adhkarBackText}>‹</Text></TouchableOpacity>
+        <View style={{flex:1,alignItems:'flex-end',marginRight:12}}>
+          <Text style={styles.pageTitle}>المصحف الشريف</Text>
+          <Text style={styles.pageSub}>الرسم العثماني • رواية حفص عن عاصم</Text>
+        </View>
+      </View>
+      <TextInput value={search} onChangeText={setSearch} placeholder="ابحث عن سورة أو رقمها..." placeholderTextColor={MUTED} style={styles.search} textAlign="right" />
+      <FlatList data={filtered} keyExtractor={item=>String(item.number)} showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:18}} ListEmptyComponent={<Text style={styles.empty}>لا توجد سورة مطابقة.</Text>} renderItem={({item})=>(
+        <TouchableOpacity onPress={()=>setSelected(item)} activeOpacity={0.8} style={styles.surahRow}>
+          <View style={styles.surahNumber}><Text style={styles.surahNumberText}>{String(item.number).padStart(3,'0')}</Text></View>
+          <View style={styles.surahCopy}><Text style={styles.surahName}>{item.name}</Text><Text style={styles.surahMeta}>{item.ayahs.length} آية</Text></View>
+          <Text style={styles.adhkarChevron}>‹</Text>
+        </TouchableOpacity>
+      )}/>
+      <Text style={{color:MUTED,fontSize:10,textAlign:'center',marginTop:6}}>المصدر: Tanzil Project — <Text onPress={()=>Linking.openURL('https://tanzil.net')} style={{textDecorationLine:'underline'}}>tanzil.net</Text></Text>
+    </View>
+  );
+  return (
+    <View style={{flex:1,paddingHorizontal:16,paddingTop:10,paddingBottom:116}}>
+      <View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',marginBottom:12}}>
+        <TouchableOpacity style={styles.adhkarBack} onPress={()=>setSelected(null)}><Text style={styles.adhkarBackText}>‹</Text></TouchableOpacity>
+        <View style={{flex:1,alignItems:'center'}}>
+          <Text style={styles.pageTitle}>سورة {selected.name}</Text>
+          <Text style={styles.pageSub}>السورة {selected.number} • {selected.ayahs.length} آية</Text>
+        </View>
+        <View style={{flexDirection:'row',gap:5}}>
+          <TouchableOpacity onPress={()=>setFontSize(v=>Math.max(19,v-2))} style={{width:38,height:40,borderRadius:12,backgroundColor:PAPER,borderWidth:1,borderColor:LINE,alignItems:'center',justifyContent:'center'}}><Text style={{color:INK,fontWeight:'800'}}>−</Text></TouchableOpacity>
+          <TouchableOpacity onPress={()=>setFontSize(v=>Math.min(34,v+2))} style={{width:38,height:40,borderRadius:12,backgroundColor:PAPER,borderWidth:1,borderColor:LINE,alignItems:'center',justifyContent:'center'}}><Text style={{color:INK,fontWeight:'800'}}>+</Text></TouchableOpacity>
+        </View>
+      </View>
+      <View style={{backgroundColor:PAPER,borderWidth:1,borderColor:LINE,borderRadius:18,padding:12,marginBottom:10,alignItems:'center'}}>
+        <Text style={{color:INK,fontSize:19,fontWeight:'800'}}>سُورَةُ {selected.name}</Text>
+        <Text style={{color:MUTED,fontSize:10,marginTop:4}}>بِالرَّسْمِ الْعُثْمَانِيِّ</Text>
+      </View>
+      <FlatList data={selected.ayahs} keyExtractor={(_,i)=>String(i+1)} showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:14}} renderItem={({item,index})=>(
+        <View style={{backgroundColor:PAPER,borderWidth:1,borderColor:LINE,borderRadius:16,paddingHorizontal:14,paddingVertical:13,marginBottom:8}}>
+          <Text selectable style={{color:INK,fontFamily:'AmiriQuran_400Regular',fontSize,lineHeight:fontSize*2.05,textAlign:'right',writingDirection:'rtl'}}>{item} <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:fontSize*.78,color:MUTED}}>۞ {index+1}</Text></Text>
+        </View>
+      )}/>
+      <View style={{flexDirection:'row-reverse',gap:10,marginTop:5}}>
+        <TouchableOpacity disabled={selected.number===114} onPress={()=>goSurah(1)} style={[styles.adhkarSecondaryButton,{flex:1,opacity:selected.number===114?.4:1}]}><Text style={styles.adhkarSecondaryText}>السورة التالية</Text></TouchableOpacity>
+        <TouchableOpacity disabled={selected.number===1} onPress={()=>goSurah(-1)} style={[styles.adhkarSecondaryButton,{flex:1,opacity:selected.number===1?.4:1}]}><Text style={styles.adhkarSecondaryText}>السورة السابقة</Text></TouchableOpacity>
+      </View>
+      <Text style={{color:MUTED,fontSize:9,textAlign:'center',marginTop:7}}>النص من Tanzil Project — Uthmani 1.1 • لا يجوز تغيير النص</Text>
+    </View>
+  );
+}
 
 function AdhkarScreen({ onBack }) {
  const [selected,setSelected]=useState(null),[index,setIndex]=useState(0),[counts,setCounts]=useState({}),[completed,setCompleted]=useState({}),[loaded,setLoaded]=useState(false),[finished,setFinished]=useState(false);
