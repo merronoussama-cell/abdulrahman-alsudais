@@ -1183,8 +1183,8 @@ function QuranReader({ onBack }) {
         </View>
       )}/>
       <View style={{flexDirection:'row-reverse',gap:10,marginTop:5}}>
-        <TouchableOpacity disabled={selected.number===114} onPress={()=>goSurah(1)} style={[styles.adhkarSecondaryButton,{flex:1,opacity:selected.number===114?.4:1}]}><Text style={styles.adhkarSecondaryText}>السورة التالية</Text></TouchableOpacity>
-        <TouchableOpacity disabled={selected.number===1} onPress={()=>goSurah(-1)} style={[styles.adhkarSecondaryButton,{flex:1,opacity:selected.number===1?.4:1}]}><Text style={styles.adhkarSecondaryText}>السورة السابقة</Text></TouchableOpacity>
+        <TouchableOpacity disabled={selected.number===114} onPress={()=>goSurah(1)} style={[styles.adhkarSecondaryButton,{flex:1,opacity:selected.number===114 ? 0.4 : 1}]}><Text style={styles.adhkarSecondaryText}>السورة التالية</Text></TouchableOpacity>
+        <TouchableOpacity disabled={selected.number===1} onPress={()=>goSurah(-1)} style={[styles.adhkarSecondaryButton,{flex:1,opacity:selected.number===1 ? 0.4 : 1}]}><Text style={styles.adhkarSecondaryText}>السورة السابقة</Text></TouchableOpacity>
       </View>
       <Text style={{color:MUTED,fontSize:9,textAlign:'center',marginTop:7}}>النص من Tanzil Project — Uthmani 1.1 • لا يجوز تغيير النص</Text>
     </View>
