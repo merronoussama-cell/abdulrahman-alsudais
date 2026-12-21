@@ -3,7 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "main": "node_modules/expo/AppEntry.js",
-  "scripts": { "start": "expo start", "android": "expo start --android", "web": "expo start --web" },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "web": "expo start --web",
+    "build:android:preview": "eas build --platform android --profile preview",
+    "build:android:production": "eas build --platform android --profile production"
+  },
   "dependencies": {
     "expo": "~54.0.0",
     "expo-av": "~16.0.8",
@@ -11,5 +17,7 @@
     "react": "19.1.0",
     "react-native": "0.81.5"
   },
-  "devDependencies": { "@babel/core": "^7.25.2" }
+  "devDependencies": {
+    "@babel/core": "^7.25.2"
+  }
 }
