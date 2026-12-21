@@ -1177,11 +1177,18 @@ function QuranReader({ onBack }) {
         <Text style={{color:INK,fontSize:19,fontWeight:'800'}}>سُورَةُ {selected.name}</Text>
         <Text style={{color:MUTED,fontSize:10,marginTop:4}}>بِالرَّسْمِ الْعُثْمَانِيِّ</Text>
       </View>
-      <FlatList data={selected.ayahs} keyExtractor={(_,i)=>String(i+1)} showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:14}} renderItem={({item,index})=>(
-        <View style={{backgroundColor:PAPER,borderWidth:1,borderColor:LINE,borderRadius:16,paddingHorizontal:14,paddingVertical:13,marginBottom:8}}>
-          <Text selectable style={{color:INK,fontFamily:'AmiriQuran_400Regular',fontSize,lineHeight:fontSize*2.05,textAlign:'right',writingDirection:'rtl'}}>{item} <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:fontSize*.78,color:MUTED}}>۞ {index+1}</Text></Text>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:12,paddingTop:8,paddingBottom:18}}>
+        <View style={{backgroundColor:PAPER,borderWidth:1,borderColor:LINE,borderRadius:18,paddingHorizontal:16,paddingVertical:20}}>
+          <Text selectable style={{color:INK,fontFamily:'AmiriQuran_400Regular',fontSize,lineHeight:fontSize*2.25,textAlign:'justify',writingDirection:'rtl'}}>
+            {selected.ayahs.map((ayah,index)=>(
+              <React.Fragment key={index}>
+                {ayah}
+                <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:fontSize*.72,color:MUTED}}> ﴿{String(index+1).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[Number(d)])}﴾ </Text>
+              </React.Fragment>
+            ))}
+          </Text>
         </View>
-      )}/>
+      </ScrollView>
       <View style={{flexDirection:'row-reverse',gap:10,marginTop:5}}>
         <TouchableOpacity disabled={selected.number===114} onPress={()=>goSurah(1)} style={[styles.adhkarSecondaryButton,{flex:1,opacity:selected.number===114 ? 0.4 : 1}]}><Text style={styles.adhkarSecondaryText}>السورة التالية</Text></TouchableOpacity>
         <TouchableOpacity disabled={selected.number===1} onPress={()=>goSurah(-1)} style={[styles.adhkarSecondaryButton,{flex:1,opacity:selected.number===1 ? 0.4 : 1}]}><Text style={styles.adhkarSecondaryText}>السورة السابقة</Text></TouchableOpacity>
