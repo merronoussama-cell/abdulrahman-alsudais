@@ -35,6 +35,8 @@ export default function App() {
   const finishedRef = useRef(false);
   const [recitationCode, setRecitationCode] = useState(null);
   const [reciterLabel, setReciterLabel] = useState('عبد الرحمن السديس');
+  const [recitationLabel, setRecitationLabel] = useState('رواية حفص عن عاصم');
+  const [seekWidth, setSeekWidth] = useState(1);
   const [surahs, setSurahs] = useState(ALL_SURAHS);
   const [current, setCurrent] = useState(null);
   const [playing, setPlaying] = useState(false);
@@ -69,9 +71,11 @@ export default function App() {
       if (!reciter?.code) throw new Error('لم نعثر على تسجيل موثوق للشيخ عبد الرحمن السديس.');
       const recitationsJson = await getJson(API + '/recitations?reciter=' + encodeURIComponent(reciter.code));
       const recitations = Array.isArray(recitationsJson.data) ? recitationsJson.data : [];
-      const chosen = recitations.find(item => (item.riwayahs || []).some(riwayah => riwayah.code === 'hafs_an_asim')) || recitations[0];
+      const hafsRecitation = recitations.find(item => (item.riwayahs || []).some(riwayah => riwayah.code === 'hafs_an_asim'));
+      const chosen = hafsRecitation || recitations[0];
       if (!chosen?.code) throw new Error('لا توجد تلاوة متاحة لهذا القارئ حالياً.');
       setReciterLabel(reciter.name || 'عبد الرحمن السديس');
+      setRecitationLabel(hafsRecitation ? 'رواية حفص عن عاصم' : ((chosen.riwayahs || []).map(item => item.name).filter(Boolean).join(' • ') || 'التلاوة المتاحة'));
       setRecitationCode(chosen.code);
       const available = chosen.coverage?.surahs;
       if (Array.isArray(available) && available.length) {
@@ -109,7 +113,7 @@ export default function App() {
       player.replace(audioUrl);
       player.setActiveForLockScreen(true, { title: 'سورة ' + item.name, artist: 'عبد الرحمن السديس', albumTitle: 'NABTA | نبتة' });
       player.play();
-      setScreen('audio');
+      setScreen('player');
     } catch (e) {
       setPlaying(false);
       setError(e.message || 'تعذر تشغيل التلاوة.');
@@ -149,6 +153,18 @@ export default function App() {
     const nextIndex = index < 0 ? (direction > 0 ? 0 : list.length - 1) : index + direction;
     if (list[nextIndex]) playSurah(list[nextIndex]);
   }, [playSurah]);
+
+  const seekBy = useCallback((deltaSeconds) => {
+    const maxSeconds = duration > 0 ? duration / 1000 : Number.POSITIVE_INFINITY;
+    const target = Math.max(0, Math.min(maxSeconds, (playerStatus.currentTime || 0) + deltaSeconds));
+    player.seekTo(target).catch(() => setError('تعذر تغيير موضع التلاوة.'));
+  }, [duration, player, playerStatus.currentTime]);
+
+  const seekToTouch = useCallback((event) => {
+    if (!duration || seekWidth < 1) return;
+    const x = Math.max(0, Math.min(seekWidth, event.nativeEvent.locationX || 0));
+    player.seekTo((x / seekWidth) * (duration / 1000)).catch(() => setError('تعذر تغيير موضع التلاوة.'));
+  }, [duration, seekWidth, player]);
 
   const filtered = useMemo(() => {
     const value = query.trim();
@@ -191,14 +207,29 @@ export default function App() {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={CREAM} />
-      <View style={styles.topbar}>
-        <TouchableOpacity style={styles.topAction} onPress={() => setScreen('more')}><Text style={styles.topActionText}>•••</Text></TouchableOpacity>
-        <View style={styles.brandLockup}>
-          <Image source={require('./assets/nabta-mark.png')} style={styles.brandMark} resizeMode="contain" />
-          <View><Text style={styles.brandName}>NABTA</Text><Text style={styles.brandArabic}>نبتة</Text></View>
+      {screen === 'player' ? (
+        <View style={styles.playerTopBar}>
+          <TouchableOpacity style={styles.playerBackButton} onPress={() => setScreen('audio')} accessibilityLabel="العودة إلى قائمة السور">
+            <Text style={styles.playerBackText}>‹</Text>
+          </TouchableOpacity>
+          <View style={styles.playerTopCopy}>
+            <Text style={styles.playerTopTitle}>مشغل نبتة</Text>
+            <Text style={styles.playerTopSub}>{recitationLabel}</Text>
+          </View>
+          <TouchableOpacity style={styles.playerBackButton} onPress={() => setScreen('home')} accessibilityLabel="الرئيسية">
+            <Text style={styles.playerHomeText}>⌂</Text>
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity style={styles.topAction} onPress={() => setScreen('plant')}><Text style={styles.topActionText}>◌</Text></TouchableOpacity>
-      </View>
+      ) : (
+        <View style={styles.topbar}>
+          <TouchableOpacity style={styles.topAction} onPress={() => setScreen('more')}><Text style={styles.topActionText}>•••</Text></TouchableOpacity>
+          <View style={styles.brandLockup}>
+            <Image source={require('./assets/nabta-mark.png')} style={styles.brandMark} resizeMode="contain" />
+            <View><Text style={styles.brandName}>NABTA</Text><Text style={styles.brandArabic}>نبتة</Text></View>
+          </View>
+          <TouchableOpacity style={styles.topAction} onPress={() => setScreen('plant')}><Text style={styles.topActionText}>◌</Text></TouchableOpacity>
+        </View>
+      )}
 
       {screen === 'home' && (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.homeContent}>
@@ -211,7 +242,7 @@ export default function App() {
             <Image source={require('./assets/nabta-mark.png')} style={styles.welcomeLogo} resizeMode="contain" />
           </View>
 
-          <TouchableOpacity style={styles.continueCard} activeOpacity={0.85} onPress={() => current ? setScreen('audio') : playSurah(ALL_SURAHS[0])}>
+          <TouchableOpacity style={styles.continueCard} activeOpacity={0.85} onPress={() => current ? setScreen('player') : playSurah(ALL_SURAHS[0])}>
             <View style={styles.continueIcon}><Text style={styles.continueIconText}>▶</Text></View>
             <View style={styles.continueCopy}>
               <Text style={styles.cardEyebrow}>{current ? 'تابع الاستماع' : 'ابدأ رحلتك'}</Text>
@@ -240,6 +271,74 @@ export default function App() {
           </TouchableOpacity>
           <View style={styles.footerNote}><Text style={styles.footerNoteText}>نبتة • مساحة هادئة للقرآن والذكر</Text></View>
         </ScrollView>
+      )}
+
+      {screen === 'player' && (
+        <View style={styles.playerScreen}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.playerContent}>
+            <View style={styles.playerArtwork}>
+              <View style={styles.playerArtworkInner}>
+                <Image source={require('./assets/nabta-mark.png')} style={styles.playerArtworkLogo} resizeMode="contain" />
+                <Text style={styles.playerArtworkBrand}>NABTA • نبتة</Text>
+              </View>
+            </View>
+
+            <View style={styles.playerTrackInfo}>
+              <Text style={styles.playerSurahTitle}>{current ? 'سورة ' + current.name : 'اختر سورة'}</Text>
+              <Text style={styles.playerReciter}>{reciterLabel}</Text>
+              <View style={styles.riwayahBadge}><Text style={styles.riwayahBadgeText}>{recitationLabel}</Text></View>
+            </View>
+
+            <View style={styles.seekBlock}>
+              <TouchableOpacity
+                activeOpacity={1}
+                style={styles.seekTouchArea}
+                onLayout={event => setSeekWidth(event.nativeEvent.layout.width)}
+                onPress={seekToTouch}
+                accessibilityRole="adjustable"
+                accessibilityLabel="موضع التلاوة"
+              >
+                <View style={styles.seekTrack}>
+                  <View style={[styles.seekFill, { width: duration ? Math.min(100, position / duration * 100) + '%' : '0%' }]} />
+                  <View style={[styles.seekThumb, { left: duration ? Math.max(0, Math.min(100, position / duration * 100)) + '%' : '0%' }]} />
+                </View>
+              </TouchableOpacity>
+              <View style={styles.seekTimes}>
+                <Text style={styles.seekTimeText}>{time(position)}</Text>
+                <Text style={styles.seekTimeText}>{duration ? time(duration) : '--:--'}</Text>
+              </View>
+            </View>
+
+            <View style={styles.bigControls}>
+              <TouchableOpacity style={styles.sideControl} onPress={() => moveTrack(-1)} accessibilityLabel="السورة السابقة">
+                <Text style={styles.sideControlText}>⏮</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.sideControl} onPress={() => seekBy(-15)} accessibilityLabel="تأخير 15 ثانية">
+                <Text style={styles.skipControlText}>−15</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.playControlLarge} onPress={togglePlayback} disabled={audioLoading || loading} accessibilityLabel={playing ? "إيقاف مؤقت" : "تشغيل"}>
+                {audioLoading ? <ActivityIndicator color={PAPER} size="large" /> : <Text style={styles.playControlLargeText}>{playing ? 'Ⅱ' : '▶'}</Text>}
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.sideControl} onPress={() => seekBy(15)} accessibilityLabel="تقديم 15 ثانية">
+                <Text style={styles.skipControlText}>+15</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.sideControl} onPress={() => moveTrack(1)} accessibilityLabel="السورة التالية">
+                <Text style={styles.sideControlText}>⏭</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.playerBottomActions}>
+              <TouchableOpacity style={styles.playerActionButton} onPress={() => { if (current) { player.seekTo(0).then(() => player.play()).catch(() => setError('تعذر إعادة التلاوة.')); } }}>
+                <Text style={styles.playerActionIcon}>↻</Text>
+                <Text style={styles.playerActionLabel}>إعادة من البداية</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.playerActionButton} onPress={() => setScreen('audio')}>
+                <Text style={styles.playerActionIcon}>☷</Text>
+                <Text style={styles.playerActionLabel}>قائمة السور</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        </View>
       )}
 
       {screen === 'audio' && (
@@ -292,7 +391,7 @@ export default function App() {
 
       {!!error && <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text><TouchableOpacity onPress={discoverReciter}><Text style={styles.retry}>إعادة المحاولة</Text></TouchableOpacity></View>}
 
-      {screen !== 'audio' && current && (
+      {screen !== 'audio' && screen !== 'player' && current && (
         <TouchableOpacity style={styles.miniPlayer} onPress={() => setScreen('audio')} activeOpacity={0.9}>
           <TouchableOpacity style={styles.miniPlay} onPress={togglePlayback}><Text style={styles.miniPlayText}>{playing ? 'Ⅱ' : '▶'}</Text></TouchableOpacity>
           <View style={styles.miniCopy}><Text style={styles.miniTitle}>سورة {current.name}</Text><Text style={styles.miniSub}>{reciterLabel}</Text></View>
@@ -300,19 +399,21 @@ export default function App() {
         </TouchableOpacity>
       )}
 
-      <View style={styles.bottomNav}>
-        <NavItem label="الرئيسية" icon="⌂" active={screen === 'home'} onPress={() => setScreen('home')} />
-        <NavItem label="استماع" icon="♫" active={screen === 'audio'} onPress={() => setScreen('audio')} />
-        <NavItem label="نبتتي" icon="♧" active={screen === 'plant'} onPress={() => setScreen('plant')} />
-        <NavItem label="المزيد" icon="•••" active={screen === 'more'} onPress={() => setScreen('more')} />
-      </View>
-
-      {screen === 'audio' && (
-        <View style={styles.audioDock}>
-          <View style={styles.dockTop}><View style={{ flex: 1 }}><Text style={styles.dockEyebrow}>يُشغَّل الآن</Text><Text style={styles.dockTitle}>{current ? 'سورة ' + current.name : 'اختر سورة للاستماع'}</Text></View><Text style={styles.dockReciter}>{reciterLabel}</Text></View>
-          <View style={styles.progress}><View style={[styles.progressFill, { width: duration ? Math.min(100, position / duration * 100) + '%' : '0%' }]} /></View>
-          <View style={styles.controls}><Text style={styles.time}>{time(position)}</Text><TouchableOpacity style={styles.control} onPress={() => moveTrack(-1)}><Text style={styles.controlText}>«</Text></TouchableOpacity><TouchableOpacity style={styles.control} onPress={() => { if (current) { finishedRef.current = true; player.seekTo(0).then(() => player.play()); } }}><Text style={styles.controlText}>↻</Text></TouchableOpacity><TouchableOpacity style={styles.mainControl} onPress={togglePlayback} disabled={audioLoading || loading}>{audioLoading ? <ActivityIndicator color={PAPER} /> : <Text style={styles.mainControlText}>{playing ? 'Ⅱ' : '▶'}</Text>}</TouchableOpacity><TouchableOpacity style={styles.control} onPress={() => moveTrack(1)}><Text style={styles.controlText}>»</Text></TouchableOpacity><Text style={styles.time}>{time(duration)}</Text></View>
+      {screen !== 'player' && (
+        <View style={styles.bottomNav}>
+          <NavItem label="الرئيسية" icon="⌂" active={screen === 'home'} onPress={() => setScreen('home')} />
+          <NavItem label="استماع" icon="♫" active={screen === 'audio'} onPress={() => setScreen('audio')} />
+          <NavItem label="نبتتي" icon="♧" active={screen === 'plant'} onPress={() => setScreen('plant')} />
+          <NavItem label="المزيد" icon="•••" active={screen === 'more'} onPress={() => setScreen('more')} />
         </View>
+      )}
+
+      {screen === 'audio' && current && (
+        <TouchableOpacity style={styles.audioCompactDock} onPress={() => setScreen('player')} activeOpacity={0.9}>
+          <View style={styles.compactPlay}><Text style={styles.compactPlayText}>{playing ? 'Ⅱ' : '▶'}</Text></View>
+          <View style={styles.compactCopy}><Text style={styles.compactTitle}>سورة {current.name}</Text><Text style={styles.compactSub}>{reciterLabel} • فتح المشغل</Text></View>
+          <Text style={styles.compactArrow}>‹</Text>
+        </TouchableOpacity>
       )}
     </SafeAreaView>
   );
@@ -327,6 +428,48 @@ function ModulePlaceholder({ title, subtitle, description, icon }) {
 }
 
 const styles = StyleSheet.create({
+  playerTopBar: { height: 64, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: CREAM, borderBottomWidth: 1, borderBottomColor: LINE },
+  playerBackButton: { width: 48, height: 48, borderRadius: 24, backgroundColor: PAPER, borderWidth: 1, borderColor: LINE, alignItems: 'center', justifyContent: 'center' },
+  playerBackText: { color: INK, fontSize: 34, lineHeight: 38, marginTop: -4 },
+  playerHomeText: { color: INK, fontSize: 25 },
+  playerTopCopy: { alignItems: 'center', flex: 1 },
+  playerTopTitle: { color: INK, fontSize: 16, fontWeight: '900' },
+  playerTopSub: { color: MUTED, fontSize: 11, marginTop: 3 },
+  playerScreen: { flex: 1, backgroundColor: CREAM },
+  playerContent: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 22, paddingTop: 18, paddingBottom: 28 },
+  playerArtwork: { width: 218, height: 218, borderRadius: 34, backgroundColor: '#EAE3D7', borderWidth: 1, borderColor: '#D9D0C1', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  playerArtworkInner: { width: 190, height: 190, borderRadius: 28, borderWidth: 1, borderColor: '#D3C9B9', backgroundColor: PAPER, alignItems: 'center', justifyContent: 'center' },
+  playerArtworkLogo: { width: 122, height: 122 },
+  playerArtworkBrand: { color: MUTED, fontSize: 10, letterSpacing: 1.5, marginTop: 3 },
+  playerTrackInfo: { alignItems: 'center', marginTop: 22 },
+  playerSurahTitle: { color: INK, fontSize: 26, fontWeight: '900', textAlign: 'center' },
+  playerReciter: { color: MUTED, fontSize: 14, marginTop: 7 },
+  riwayahBadge: { marginTop: 10, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: '#EAE3D7', borderWidth: 1, borderColor: LINE },
+  riwayahBadgeText: { color: INK, fontSize: 11, fontWeight: '700' },
+  seekBlock: { width: '100%', marginTop: 26 },
+  seekTouchArea: { height: 30, justifyContent: 'center', width: '100%' },
+  seekTrack: { height: 7, width: '100%', borderRadius: 6, backgroundColor: '#DDD5C8', justifyContent: 'center' },
+  seekFill: { height: 7, borderRadius: 6, backgroundColor: INK },
+  seekThumb: { position: 'absolute', width: 17, height: 17, borderRadius: 9, backgroundColor: INK, borderWidth: 3, borderColor: PAPER, marginLeft: -8 },
+  seekTimes: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+  seekTimeText: { color: MUTED, fontSize: 12, fontVariant: ['tabular-nums'] },
+  bigControls: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 28 },
+  sideControl: { width: 48, height: 54, borderRadius: 17, backgroundColor: '#EAE3D7', borderWidth: 1, borderColor: LINE, alignItems: 'center', justifyContent: 'center' },
+  sideControlText: { color: INK, fontSize: 21, fontWeight: '800' },
+  skipControlText: { color: INK, fontSize: 13, fontWeight: '900' },
+  playControlLarge: { width: 76, height: 76, borderRadius: 38, backgroundColor: INK, alignItems: 'center', justifyContent: 'center' },
+  playControlLargeText: { color: PAPER, fontSize: 28, fontWeight: '900', marginLeft: 3 },
+  playerBottomActions: { width: '100%', flexDirection: 'row', gap: 12, marginTop: 25 },
+  playerActionButton: { flex: 1, minHeight: 58, borderRadius: 18, backgroundColor: PAPER, borderWidth: 1, borderColor: LINE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 },
+  playerActionIcon: { color: INK, fontSize: 20, fontWeight: '700' },
+  playerActionLabel: { color: INK, fontSize: 11, fontWeight: '800' },
+  audioCompactDock: { position: 'absolute', bottom: 68, left: 12, right: 12, height: 66, backgroundColor: PAPER, borderRadius: 18, borderWidth: 1, borderColor: LINE, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, zIndex: 4 },
+  compactPlay: { width: 46, height: 46, borderRadius: 23, backgroundColor: INK, alignItems: 'center', justifyContent: 'center' },
+  compactPlayText: { color: PAPER, fontSize: 16, fontWeight: '800' },
+  compactCopy: { flex: 1, alignItems: 'flex-end', marginHorizontal: 12 },
+  compactTitle: { color: INK, fontSize: 14, fontWeight: '900' },
+  compactSub: { color: MUTED, fontSize: 10, marginTop: 4 },
+  compactArrow: { color: INK, fontSize: 28 },
   splash: { flex: 1, backgroundColor: CREAM, alignItems: 'center', justifyContent: 'center' },
   splashLogo: { width: 132, height: 116, marginBottom: 18 },
   splashName: { color: INK, fontSize: 36, letterSpacing: 5, fontWeight: '800' },
@@ -335,7 +478,7 @@ const styles = StyleSheet.create({
   splashTag: { color: MUTED, fontSize: 14 },
   safe: { flex: 1, backgroundColor: CREAM },
   topbar: { height: 72, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: CREAM },
-  topAction: { width: 40, height: 40, borderRadius: 20, backgroundColor: PAPER, borderWidth: 1, borderColor: LINE, alignItems: 'center', justifyContent: 'center' },
+  topAction: { width: 46, height: 46, borderRadius: 23, backgroundColor: PAPER, borderWidth: 1, borderColor: LINE, alignItems: 'center', justifyContent: 'center' },
   topActionText: { color: INK, fontSize: 18, fontWeight: '700' },
   brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandMark: { width: 38, height: 38 },
@@ -362,7 +505,7 @@ const styles = StyleSheet.create({
   moduleGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 },
   moduleCard: { width: '48.3%', minHeight: 126, backgroundColor: PAPER, borderWidth: 1, borderColor: LINE, borderRadius: 20, padding: 13, alignItems: 'flex-end', justifyContent: 'space-between' },
   moduleWide: { width: '100%', minHeight: 82, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'flex-start', marginBottom: 10 },
-  moduleIcon: { width: 42, height: 42, borderRadius: 15, backgroundColor: CREAM, alignItems: 'center', justifyContent: 'center' },
+  moduleIcon: { width: 50, height: 50, borderRadius: 15, backgroundColor: CREAM, alignItems: 'center', justifyContent: 'center' },
   moduleIconText: { color: INK, fontSize: 23, fontWeight: '700' },
   moduleCopy: { flex: 1, alignItems: 'flex-end', marginRight: 10 },
   moduleTitle: { color: INK, fontSize: 14, fontWeight: '800', textAlign: 'right' },
@@ -391,7 +534,7 @@ const styles = StyleSheet.create({
   surahCopy: { flex: 1, alignItems: 'flex-end', marginRight: 12 },
   surahName: { color: INK, fontSize: 16, fontWeight: '800' },
   surahMeta: { color: MUTED, fontSize: 10, marginTop: 3 },
-  surahPlay: { width: 34, height: 34, borderRadius: 17, backgroundColor: INK, alignItems: 'center', justifyContent: 'center' },
+  surahPlay: { width: 48, height: 48, borderRadius: 24, backgroundColor: INK, alignItems: 'center', justifyContent: 'center' },
   surahPlayText: { color: PAPER, fontSize: 12 },
   placeholderPage: { flex: 1, padding: 24, alignItems: 'center', justifyContent: 'center', paddingBottom: 110 },
   placeholderIcon: { width: 74, height: 74, borderRadius: 25, backgroundColor: PAPER, borderWidth: 1, borderColor: LINE, alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
@@ -427,8 +570,8 @@ const styles = StyleSheet.create({
   miniOpen: { color: PAPER, fontSize: 10 },
   bottomNav: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 68, backgroundColor: PAPER, borderTopWidth: 1, borderTopColor: LINE, flexDirection: 'row-reverse', justifyContent: 'space-around', alignItems: 'center', zIndex: 5 },
   navItem: { minWidth: 62, alignItems: 'center', justifyContent: 'center' },
-  navIcon: { color: MUTED, fontSize: 21, fontWeight: '700' },
-  navLabel: { color: MUTED, fontSize: 9, marginTop: 2 },
+  navIcon: { color: MUTED, fontSize: 25, fontWeight: '700' },
+  navLabel: { color: MUTED, fontSize: 10, marginTop: 2 },
   navActive: { color: INK, fontWeight: '900' },
   audioDock: { position: 'absolute', bottom: 68, left: 0, right: 0, backgroundColor: PAPER, borderTopWidth: 1, borderColor: LINE, paddingHorizontal: 17, paddingTop: 12, paddingBottom: 12 },
   dockTop: { flexDirection: 'row-reverse', alignItems: 'center' },
