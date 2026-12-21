@@ -20,6 +20,11 @@
           "enableBackgroundRecording": false
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "2de266cf-00c5-4df5-9ce8-d5537787abca"
+      }
+    }
   }
 }
