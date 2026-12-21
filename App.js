@@ -457,7 +457,7 @@ function AdhkarScreen({ onBack }) {
   {ADHKAR_CATEGORIES.map(c=>{const done=!!completed[c.id],n=c.items.filter(x=>(counts[c.id+':'+x.id]||0)>=x.count).length;return <TouchableOpacity key={c.id} style={styles.adhkarCategory} onPress={()=>open(c)} activeOpacity={.82}><View style={styles.adhkarCategoryIcon}><Text style={styles.adhkarCategoryIconText}>{c.icon}</Text></View><View style={styles.adhkarCategoryCopy}><Text style={styles.adhkarCategoryTitle}>{c.title}</Text><Text style={styles.adhkarCategorySub}>{c.subtitle}</Text><Text style={styles.adhkarCategoryProgress}>{done?'اكتمل الورد':n+' من '+c.items.length+' أذكار مكتملة'}</Text></View><Text style={styles.adhkarChevron}>‹</Text></TouchableOpacity>;})}
   <View style={styles.adhkarSource}><Text style={styles.adhkarSourceTitle}>مصدر النصوص</Text><Text style={styles.adhkarSourceText}>{ADHKAR_SOURCE}</Text></View>
  </ScrollView>;
- if(finished)return <View style={styles.adhkarPage}><View style={styles.adhkarHeader}><TouchableOpacity style={styles.adhkarBack} onPress={()=>setSelected(null)}><Text style={styles.adhkarBackText}>‹</Text></TouchableOpacity><Text style={styles.pageTitle}>{selected.title}</Text></View><View style={styles.adhkarComplete}><Text style={styles.adhkarCompleteIcon}>✓</Text><Text style={styles.adhkarCompleteTitle}>أتممت هذا الورد</Text><Text style={styles.adhkarCompleteSub}>تقبّل الله منك. تم حفظ تقدمك على هذا الجهاز.</Text><TouchableOpacity style={styles.adhkarPrimaryButton} onPress={()=>setSelected(null)}><Text style={styles.adhkarPrimaryText}>العودة إلى الأذكار</Text></TouchableOpacity><TouchableOpacity style={styles.adhkarSecondaryButton} onPress={reset}><Text style={styles.adhkarSecondaryText}>إعادة الورد</Text></TouchableOpacity></View></View>;
+ if(finished)return <ScrollView style={{flex:1}} contentContainerStyle={styles.adhkarPage}><View style={styles.adhkarHeader}><TouchableOpacity style={styles.adhkarBack} onPress={()=>setSelected(null)}><Text style={styles.adhkarBackText}>‹</Text></TouchableOpacity><View style={{flex:1,alignItems:'flex-end'}}><Text style={styles.pageTitle}>{selected.title}</Text><Text style={styles.pageSub}>اكتمل الورد اليوم</Text></View></View><View style={styles.adhkarComplete}><Text style={styles.adhkarCompleteIcon}>✓</Text><Text style={styles.adhkarCompleteTitle}>أتممت هذا الورد</Text><Text style={styles.adhkarCompleteSub}>تقبّل الله منك. تم حفظ تقدمك على هذا الجهاز.</Text><TouchableOpacity style={styles.adhkarPrimaryButton} onPress={()=>setSelected(null)}><Text style={styles.adhkarPrimaryText}>العودة إلى الأذكار</Text></TouchableOpacity><TouchableOpacity style={styles.adhkarResetButton} onPress={reset}><Text style={styles.adhkarSecondaryText}>إعادة الورد</Text></TouchableOpacity></View></ScrollView>;
  return <ScrollView style={{flex:1}} contentContainerStyle={styles.adhkarPage}>
   <View style={styles.adhkarHeader}><TouchableOpacity style={styles.adhkarBack} onPress={()=>setSelected(null)}><Text style={styles.adhkarBackText}>‹</Text></TouchableOpacity><View style={{flex:1,alignItems:'flex-end'}}><Text style={styles.pageTitle}>{selected.title}</Text><Text style={styles.pageSub}>الذكر {index+1} من {selected.items.length}</Text></View></View>
   <View style={styles.adhkarProgressTrack}><View style={[styles.adhkarProgressFill,{width:((index+1)/selected.items.length*100)+'%'}]}/></View>
@@ -477,7 +477,7 @@ function ModulePlaceholder({ title, subtitle, description, icon }) {
 }
 
 const styles = StyleSheet.create({
- adhkarPage:{flexGrow:1,paddingHorizontal:18,paddingTop:16,paddingBottom:120},
+ adhkarPage:{flexGrow:1,paddingHorizontal:18,paddingTop:16,paddingBottom:156},
  adhkarHeader:{flexDirection:'row-reverse',alignItems:'center',gap:14,marginBottom:18},
  adhkarBack:{width:46,height:46,borderRadius:23,backgroundColor:PAPER,borderWidth:1,borderColor:LINE,alignItems:'center',justifyContent:'center'},
  adhkarBackText:{color:INK,fontSize:30,lineHeight:34},
@@ -494,24 +494,25 @@ const styles = StyleSheet.create({
  adhkarSourceText:{color:MUTED,fontSize:10,lineHeight:18,textAlign:'right',marginTop:6},
  adhkarProgressTrack:{height:7,borderRadius:5,backgroundColor:'#E3DCCE',overflow:'hidden',marginBottom:16},
  adhkarProgressFill:{height:7,backgroundColor:INK,borderRadius:5},
- adhkarCard:{backgroundColor:PAPER,borderWidth:1,borderColor:LINE,borderRadius:24,padding:22,alignItems:'center'},
+ adhkarCard:{backgroundColor:PAPER,borderWidth:1,borderColor:LINE,borderRadius:24,padding:18,alignItems:'center'},
  adhkarNumber:{color:MUTED,fontSize:12,fontWeight:'800'},
- adhkarText:{color:INK,fontSize:23,lineHeight:43,textAlign:'center',marginTop:22},
+ adhkarText:{color:INK,fontSize:22,lineHeight:40,textAlign:'center',marginTop:18},
  adhkarDivider:{width:50,height:1,backgroundColor:LINE,marginVertical:18},
  adhkarRepeat:{color:INK,fontSize:13,fontWeight:'900'},
  adhkarReference:{color:MUTED,fontSize:10,lineHeight:18,textAlign:'center',marginTop:10},
- adhkarCounterArea:{alignItems:'center',marginTop:24},
- adhkarCounterHint:{color:MUTED,fontSize:12,marginBottom:14},
- adhkarCounter:{width:142,height:142,borderRadius:71,backgroundColor:INK,borderWidth:6,borderColor:'#DED6C8',alignItems:'center',justifyContent:'center'},
+ adhkarCounterArea:{alignItems:'center',marginTop:18},
+ adhkarCounterHint:{color:MUTED,fontSize:12,marginBottom:10,textAlign:'center'},
+ adhkarCounter:{width:132,height:132,borderRadius:66,backgroundColor:INK,borderWidth:6,borderColor:'#DED6C8',alignItems:'center',justifyContent:'center'},
  adhkarCounterValue:{color:PAPER,fontSize:36,fontWeight:'900'},
  adhkarCounterOf:{color:'#D8D1C5',fontSize:12},
  adhkarCounterFoot:{color:MUTED,fontSize:11,marginTop:12},
  adhkarActions:{flexDirection:'row-reverse',gap:10,marginTop:20},
  adhkarSecondaryButton:{flex:1,minHeight:48,borderRadius:15,borderWidth:1,borderColor:LINE,backgroundColor:PAPER,alignItems:'center',justifyContent:'center',paddingHorizontal:10,marginTop:10},
  adhkarSecondaryText:{color:INK,fontSize:12,fontWeight:'800'},
- adhkarPrimaryButton:{width:'100%',minHeight:52,borderRadius:16,backgroundColor:INK,alignItems:'center',justifyContent:'center',marginTop:22},
+ adhkarPrimaryButton:{width:'100%',minHeight:54,borderRadius:16,backgroundColor:INK,alignItems:'center',justifyContent:'center',marginTop:22,paddingHorizontal:16},
  adhkarPrimaryText:{color:PAPER,fontSize:13,fontWeight:'900'},
- adhkarComplete:{flex:1,alignItems:'center',justifyContent:'center',paddingHorizontal:12},
+ adhkarResetButton:{width:'58%',minHeight:50,flexGrow:0,flexShrink:0,borderRadius:15,borderWidth:1,borderColor:LINE,backgroundColor:PAPER,alignItems:'center',justifyContent:'center',paddingHorizontal:12,marginTop:12},
+ adhkarComplete:{minHeight:390,alignItems:'center',justifyContent:'center',paddingHorizontal:12,paddingBottom:18},
  adhkarCompleteIcon:{width:84,height:84,borderRadius:42,backgroundColor:INK,color:PAPER,textAlign:'center',textAlignVertical:'center',fontSize:42,overflow:'hidden'},
  adhkarCompleteTitle:{color:INK,fontSize:24,fontWeight:'900',marginTop:20},
  adhkarCompleteSub:{color:MUTED,fontSize:13,lineHeight:22,textAlign:'center',marginTop:9},
