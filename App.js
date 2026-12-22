@@ -1273,12 +1273,22 @@ function QuranReader({ onBack }) {
             </View>
             <View style={{height:1,backgroundColor:'#B9A982',width:'100%',marginTop:10}}/>
           </View>
+          {pageAyahs[0]?.ayahNumber===1 && pageAyahs[0]?.surahNumber!==9 && (
+            <View style={{alignItems:'center',justifyContent:'center',marginTop:5,marginBottom:18,paddingVertical:10,paddingHorizontal:8}}>
+              <View style={{width:'82%',height:1,backgroundColor:'#B9A982',marginBottom:10}}/>
+              <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:fontSize*1.18,lineHeight:fontSize*1.9,color:'#8A7957',textAlign:'center'}}>{'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'}</Text>
+              {pageAyahs[0]?.surahNumber===1 && <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:fontSize*.7,color:'#8A7957',marginTop:2}}>﴿١﴾</Text>}
+              <View style={{width:'82%',height:1,backgroundColor:'#B9A982',marginTop:10}}/>
+            </View>
+          )}
           <Text selectable style={{color:'#211D18',fontFamily:'AmiriQuran_400Regular',fontSize,lineHeight:fontSize*2.05,textAlign:'justify',writingDirection:'rtl',paddingHorizontal:3}}>
             {pageAyahs.map((ayah,index)=>(
               <React.Fragment key={ayah.surahNumber+':'+ayah.ayahNumber}>
-                {index>0 && pageAyahs[index-1].surahNumber!==ayah.surahNumber ? '\n\n' : ''}
-                {ayah.text}
-                <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:fontSize*.7,color:'#8A7957'}}> ﴿{arabicNumber(ayah.ayahNumber)}﴾ </Text>
+                {index>0 && pageAyahs[index-1].surahNumber!==ayah.surahNumber ? '\\n\\n' : ''}
+                {ayah.ayahNumber===1 && ayah.surahNumber!==9
+                  ? (ayah.surahNumber===1 ? '' : ayah.text.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\\s*/, ''))
+                  : ayah.text}
+                {!(ayah.ayahNumber===1 && ayah.surahNumber===1) && <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:fontSize*.7,color:'#8A7957'}}> ﴿{arabicNumber(ayah.ayahNumber)}﴾ </Text>}
               </React.Fragment>
             ))}
           </Text>
