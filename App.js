@@ -1284,9 +1284,9 @@ function QuranReader({ onBack }) {
           <Text selectable style={{color:'#211D18',fontFamily:'AmiriQuran_400Regular',fontSize,lineHeight:fontSize*2.05,textAlign:'justify',writingDirection:'rtl',paddingHorizontal:3}}>
             {pageAyahs.map((ayah,index)=>(
               <React.Fragment key={ayah.surahNumber+':'+ayah.ayahNumber}>
-                {index>0 && pageAyahs[index-1].surahNumber!==ayah.surahNumber ? '\\n\\n' : ''}
+                {index>0 && pageAyahs[index-1].surahNumber!==ayah.surahNumber ? '\n\n' : ''}
                 {ayah.ayahNumber===1 && ayah.surahNumber!==9
-                  ? (ayah.surahNumber===1 ? '' : ayah.text.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\\s*/, ''))
+                  ? (ayah.surahNumber===1 ? '' : ayah.text.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/, ''))
                   : ayah.text}
                 {!(ayah.ayahNumber===1 && ayah.surahNumber===1) && <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:fontSize*.7,color:'#8A7957'}}> ﴿{arabicNumber(ayah.ayahNumber)}﴾ </Text>}
               </React.Fragment>
