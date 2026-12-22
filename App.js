@@ -1134,6 +1134,25 @@ function QuranReader({ onBack }) {
   const [selected, setSelected] = useState(null);
   const [search, setSearch] = useState('');
   const [fontSize, setFontSize] = useState(25);
+  const [lastRead, setLastRead] = useState(null);
+  const [resumeLoaded, setResumeLoaded] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem('nabta.quran.lastRead.v1').then(raw => {
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved && Number.isInteger(saved.number) && saved.number >= 1 && saved.number <= 114) {
+          setLastRead(saved);
+        }
+      }
+    }).catch(() => {}).finally(() => setResumeLoaded(true));
+  }, []);
+  useEffect(() => {
+    if (selected) {
+      const saved = { number: selected.number, name: selected.name };
+      setLastRead(saved);
+      AsyncStorage.setItem('nabta.quran.lastRead.v1', JSON.stringify(saved)).catch(() => {});
+    }
+  }, [selected]);
   const filtered = QURAN_SURAHS.filter(item => !search.trim() || item.name.includes(search.trim()) || String(item.number).includes(search.trim()));
   const goSurah = direction => {
     if (!selected) return;
@@ -1150,6 +1169,15 @@ function QuranReader({ onBack }) {
         </View>
       </View>
       <TextInput value={search} onChangeText={setSearch} placeholder="ابحث عن سورة أو رقمها..." placeholderTextColor={MUTED} style={styles.search} textAlign="right" />
+      {resumeLoaded && lastRead && (
+        <TouchableOpacity onPress={() => setSelected(QURAN_SURAHS[lastRead.number - 1])} activeOpacity={0.82} style={{backgroundColor:PAPER,borderWidth:1,borderColor:LINE,borderRadius:14,padding:13,marginBottom:12,flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between'}}>
+          <View style={{alignItems:'flex-end',flex:1}}>
+            <Text style={{color:INK,fontSize:14,fontWeight:'800'}}>متابعة القراءة</Text>
+            <Text style={{color:MUTED,fontSize:11,marginTop:3}}>آخر سورة: {lastRead.name}</Text>
+          </View>
+          <Text style={{color:INK,fontSize:20}}>↶</Text>
+        </TouchableOpacity>
+      )}
       <FlatList data={filtered} keyExtractor={item=>String(item.number)} showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:18}} ListEmptyComponent={<Text style={styles.empty}>لا توجد سورة مطابقة.</Text>} renderItem={({item})=>(
         <TouchableOpacity onPress={()=>setSelected(item)} activeOpacity={0.8} style={styles.surahRow}>
           <View style={styles.surahNumber}><Text style={styles.surahNumberText}>{String(item.number).padStart(3,'0')}</Text></View>
