@@ -1264,14 +1264,16 @@ function QuranReader({ onBack }) {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:12}}>
         <View style={{backgroundColor:'#FBF7EF',borderWidth:1,borderColor:'#D8CEBC',borderRadius:8,paddingHorizontal:12,paddingTop:13,paddingBottom:22,shadowColor:'#6D6253',shadowOpacity:0.08,shadowRadius:8,shadowOffset:{width:0,height:2},elevation:2,minHeight:470}}>
-          <View style={{alignItems:'center',marginBottom:15}}>
+          <View style={{alignItems:'center',marginBottom:15,paddingHorizontal:2}}>
             <View style={{height:1,backgroundColor:'#B9A982',width:'100%'}}/>
-            <View style={{marginTop:-13,backgroundColor:'#FBF7EF',paddingHorizontal:13,flexDirection:'row',alignItems:'center',justifyContent:'center'}}>
-              <Text style={{color:'#9B895F',fontSize:17}}>❧</Text>
-              <Text style={{color:INK,fontSize:19,fontWeight:'800',marginHorizontal:12}}>{pageSurah?.name ? 'سُورَةُ ' + pageSurah.name : 'المصحف الشريف'}</Text>
-              <Text style={{color:'#9B895F',fontSize:17,transform:[{scaleX:-1}]}}>❧</Text>
+            <View style={{width:'100%',minHeight:48,marginTop:-1,borderWidth:1,borderColor:'#B9A982',borderRadius:24,backgroundColor:'#F7F0E3',flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:10}}>
+              <Text style={{color:'#8F7A4F',fontSize:23}}>❧۞</Text>
+              <View style={{flex:1,alignItems:'center',paddingHorizontal:4}}>
+                <Text style={{fontFamily:'AmiriQuran_400Regular',color:INK,fontSize:fontSize*.92,textAlign:'center'}}>{pageSurah?.name ? 'سُورَةُ ' + pageSurah.name : 'المصحف الشريف'}</Text>
+              </View>
+              <Text style={{color:'#8F7A4F',fontSize:23,transform:[{scaleX:-1}]}}>❧۞</Text>
             </View>
-            <View style={{height:1,backgroundColor:'#B9A982',width:'100%',marginTop:10}}/>
+            <View style={{height:1,backgroundColor:'#B9A982',width:'100%'}}/>
           </View>
           {pageAyahs[0]?.ayahNumber===1 && pageAyahs[0]?.surahNumber!==9 && (
             <View style={{alignItems:'center',justifyContent:'center',marginTop:5,marginBottom:18,paddingVertical:10,paddingHorizontal:8}}>
