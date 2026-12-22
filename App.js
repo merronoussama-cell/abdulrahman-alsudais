@@ -1276,11 +1276,19 @@ function QuranReader({ onBack }) {
             <View style={{height:1,backgroundColor:'#B9A982',width:'100%'}}/>
           </View>
           {pageAyahs[0]?.ayahNumber===1 && pageAyahs[0]?.surahNumber!==9 && (
-            <View style={{alignItems:'center',justifyContent:'center',marginTop:5,marginBottom:18,paddingVertical:10,paddingHorizontal:8}}>
-              <View style={{width:'82%',height:1,backgroundColor:'#B9A982',marginBottom:10}}/>
-              <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:fontSize*1.18,lineHeight:fontSize*1.9,color:'#8A7957',textAlign:'center'}}>{'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'}</Text>
-              {pageAyahs[0]?.surahNumber===1 && <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:fontSize*.7,color:'#8A7957',marginTop:2}}>﴿١﴾</Text>}
-              <View style={{width:'82%',height:1,backgroundColor:'#B9A982',marginTop:10}}/>
+            <View style={{alignItems:'center',justifyContent:'center',marginTop:7,marginBottom:20,paddingVertical:11,paddingHorizontal:5,borderWidth:1,borderColor:'#C8B98F',borderRadius:13,backgroundColor:'#F8F1E5'}}>
+              <View style={{width:'94%',flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:7}}>
+                <Text style={{fontSize:15,color:'#9A875C'}}>۞ ❧</Text>
+                <View style={{height:1,flex:1,backgroundColor:'#C8B98F',marginHorizontal:8}}/>
+                <Text style={{fontSize:15,color:'#9A875C'}}>❧ ۞</Text>
+              </View>
+              <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:fontSize*1.2,lineHeight:fontSize*1.95,color:'#786744',textAlign:'center',paddingHorizontal:2}}>{'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'}</Text>
+              {pageAyahs[0]?.surahNumber===1 && <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:fontSize*.7,color:'#8A7957',marginTop:1}}>﴿١﴾</Text>}
+              <View style={{width:'94%',flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:7}}>
+                <Text style={{fontSize:15,color:'#9A875C'}}>۞ ❧</Text>
+                <View style={{height:1,flex:1,backgroundColor:'#C8B98F',marginHorizontal:8}}/>
+                <Text style={{fontSize:15,color:'#9A875C'}}>❧ ۞</Text>
+              </View>
             </View>
           )}
           <Text selectable style={{color:'#211D18',fontFamily:'AmiriQuran_400Regular',fontSize,lineHeight:fontSize*2.05,textAlign:'justify',writingDirection:'rtl',paddingHorizontal:3}}>
