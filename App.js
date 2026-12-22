@@ -6,6 +6,7 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-au
 import { useFonts } from '@expo-google-fonts/amiri-quran/useFonts';
 import { AmiriQuran_400Regular } from '@expo-google-fonts/amiri-quran/400Regular';
 import { QURAN_SURAHS } from './src/data/quran';
+import { MUSHAF_PAGES } from './src/data/mushaf-pages';
 
 const ADHKAR_CATEGORIES = [
  {
@@ -1134,156 +1135,164 @@ function QuranReader({ onBack }) {
   const [selected, setSelected] = useState(null);
   const [search, setSearch] = useState('');
   const [fontSize, setFontSize] = useState(25);
+  const [pageNumber, setPageNumber] = useState(1);
+  const [pageJump, setPageJump] = useState('1');
   const [lastRead, setLastRead] = useState(null);
   const [resumeLoaded, setResumeLoaded] = useState(false);
   const arabicNumber = value => String(value).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+
+  const flatAyahs = useMemo(() => QURAN_SURAHS.flatMap(surah =>
+    surah.ayahs.map((text,index) => ({surahNumber:surah.number,surahName:surah.name,ayahNumber:index+1,text}))
+  ), []);
+  const pageStartIndices = useMemo(() => MUSHAF_PAGES.map(p =>
+    flatAyahs.findIndex(a => a.surahNumber===p.sura && a.ayahNumber===p.aya)
+  ), [flatAyahs]);
+  const currentPage = MUSHAF_PAGES[pageNumber-1] || MUSHAF_PAGES[0];
+  const currentStart = pageStartIndices[pageNumber-1] ?? 0;
+  const nextStart = pageStartIndices[pageNumber] ?? flatAyahs.length;
+  const pageAyahs = flatAyahs.slice(currentStart,nextStart);
+  const pageSurah = QURAN_SURAHS[(currentPage?.sura || 1)-1];
 
   useEffect(() => {
     AsyncStorage.getItem('nabta.quran.lastRead.v1').then(raw => {
       if (raw) {
         const saved = JSON.parse(raw);
-        if (saved && Number.isInteger(saved.number) && saved.number >= 1 && saved.number <= 114) {
-          setLastRead(saved);
-        }
+        if (saved && Number.isInteger(saved.page) && saved.page>=1 && saved.page<=604) {
+          setLastRead(saved); setPageNumber(saved.page); setPageJump(String(saved.page));
+        } else if (saved && Number.isInteger(saved.number) && saved.number>=1 && saved.number<=114) setLastRead(saved);
       }
     }).catch(() => {}).finally(() => setResumeLoaded(true));
   }, []);
 
   useEffect(() => {
     if (selected) {
-      const saved = { number: selected.number, name: selected.name };
-      setLastRead(saved);
-      AsyncStorage.setItem('nabta.quran.lastRead.v1', JSON.stringify(saved)).catch(() => {});
+      const saved = {number:currentPage.sura,name:pageSurah?.name || selected.name,page:pageNumber};
+      setLastRead(saved); setPageJump(String(pageNumber));
+      AsyncStorage.setItem('nabta.quran.lastRead.v1',JSON.stringify(saved)).catch(() => {});
     }
-  }, [selected]);
+  }, [selected,pageNumber]);
 
-  const filtered = QURAN_SURAHS.filter(item =>
-    !search.trim() || item.name.includes(search.trim()) || String(item.number).includes(search.trim())
-  );
-
-  const goSurah = direction => {
-    if (!selected) return;
-    const next = QURAN_SURAHS[selected.number - 1 + direction];
-    if (next) setSelected(next);
+  const openSurah = surah => {
+    const firstPage = MUSHAF_PAGES.find(p => p.sura===surah.number)?.page || 1;
+    setSelected(surah); setPageNumber(firstPage); setPageJump(String(firstPage));
   };
+  const movePage = direction => {
+    const next = Math.min(604,Math.max(1,pageNumber+direction));
+    setPageNumber(next); setPageJump(String(next));
+    setSelected(QURAN_SURAHS[MUSHAF_PAGES[next-1].sura-1]);
+  };
+  const jumpToPage = () => {
+    const n = Number(pageJump);
+    if (!Number.isInteger(n) || n<1 || n>604) { setPageJump(String(pageNumber)); return; }
+    setPageNumber(n); setSelected(QURAN_SURAHS[MUSHAF_PAGES[n-1].sura-1]);
+  };
+  const filtered = QURAN_SURAHS.filter(item => !search.trim() || item.name.includes(search.trim()) || String(item.number).includes(search.trim()));
 
   if (!selected) return (
-    <View style={{flex:1, paddingHorizontal:18, paddingTop:12, paddingBottom:120}}>
-      <View style={{flexDirection:'row-reverse', alignItems:'center', marginBottom:14}}>
-        <TouchableOpacity style={styles.adhkarBack} onPress={onBack}>
-          <Text style={styles.adhkarBackText}>‹</Text>
-        </TouchableOpacity>
-        <View style={{flex:1, alignItems:'flex-end', marginRight:12}}>
+    <View style={{flex:1,paddingHorizontal:18,paddingTop:12,paddingBottom:120}}>
+      <View style={{flexDirection:'row-reverse',alignItems:'center',marginBottom:14}}>
+        <TouchableOpacity style={styles.adhkarBack} onPress={onBack}><Text style={styles.adhkarBackText}>‹</Text></TouchableOpacity>
+        <View style={{flex:1,alignItems:'flex-end',marginRight:12}}>
           <Text style={styles.pageTitle}>المصحف الشريف</Text>
-          <Text style={styles.pageSub}>الرسم العثماني • رواية حفص عن عاصم</Text>
+          <Text style={styles.pageSub}>مصحف المدينة • رواية حفص عن عاصم • ٦٠٤ صفحات</Text>
         </View>
       </View>
-      <TextInput value={search} onChangeText={setSearch} placeholder="ابحث عن سورة أو رقمها..." placeholderTextColor={MUTED} style={styles.search} textAlign="right" />
+      <TextInput value={search} onChangeText={setSearch} placeholder="ابحث عن سورة أو رقمها..." placeholderTextColor={MUTED} style={styles.search} textAlign="right"/>
       {resumeLoaded && lastRead && (
-        <TouchableOpacity onPress={() => setSelected(QURAN_SURAHS[lastRead.number - 1])} activeOpacity={0.82}
-          style={{backgroundColor:PAPER, borderWidth:1, borderColor:LINE, borderRadius:14, padding:13, marginBottom:12, flexDirection:'row-reverse', alignItems:'center', justifyContent:'space-between'}}>
-          <View style={{alignItems:'flex-end', flex:1}}>
-            <Text style={{color:INK, fontSize:14, fontWeight:'800'}}>متابعة القراءة</Text>
-            <Text style={{color:MUTED, fontSize:11, marginTop:3}}>آخر سورة: {lastRead.name}</Text>
+        <TouchableOpacity onPress={() => {
+          if (lastRead.page) {
+            setPageNumber(lastRead.page); setPageJump(String(lastRead.page));
+            setSelected(QURAN_SURAHS[MUSHAF_PAGES[lastRead.page-1].sura-1]);
+          } else openSurah(QURAN_SURAHS[lastRead.number-1]);
+        }} activeOpacity={0.82} style={{backgroundColor:PAPER,borderWidth:1,borderColor:LINE,borderRadius:14,padding:13,marginBottom:12,flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between'}}>
+          <View style={{alignItems:'flex-end',flex:1}}>
+            <Text style={{color:INK,fontSize:14,fontWeight:'800'}}>متابعة القراءة</Text>
+            <Text style={{color:MUTED,fontSize:11,marginTop:3}}>صفحة {lastRead.page ? arabicNumber(lastRead.page) : '—'} • {lastRead.name}</Text>
           </View>
-          <Text style={{color:INK, fontSize:20}}>↶</Text>
+          <Text style={{color:INK,fontSize:20}}>↶</Text>
         </TouchableOpacity>
       )}
-      <FlatList
-        data={filtered}
-        keyExtractor={item => String(item.number)}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{paddingBottom:18}}
-        ListEmptyComponent={<Text style={styles.empty}>لا توجد سورة مطابقة.</Text>}
-        renderItem={({item}) => (
-          <TouchableOpacity onPress={() => setSelected(item)} activeOpacity={0.8} style={styles.surahRow}>
-            <View style={styles.surahNumber}><Text style={styles.surahNumberText}>{String(item.number).padStart(3,'0')}</Text></View>
-            <View style={styles.surahCopy}>
-              <Text style={styles.surahName}>{item.name}</Text>
-              <Text style={styles.surahMeta}>{item.ayahs.length} آية</Text>
-            </View>
-            <Text style={styles.adhkarChevron}>‹</Text>
-          </TouchableOpacity>
-        )}
-      />
-      <Text style={{color:MUTED, fontSize:10, textAlign:'center', marginTop:6}}>
-        المصدر: Tanzil Project — <Text onPress={() => Linking.openURL('https://tanzil.net')} style={{textDecorationLine:'underline'}}>tanzil.net</Text>
-      </Text>
+      <FlatList data={filtered} keyExtractor={item=>String(item.number)} showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:18}} ListEmptyComponent={<Text style={styles.empty}>لا توجد سورة مطابقة.</Text>} renderItem={({item})=>(
+        <TouchableOpacity onPress={()=>openSurah(item)} activeOpacity={0.8} style={styles.surahRow}>
+          <View style={styles.surahNumber}><Text style={styles.surahNumberText}>{String(item.number).padStart(3,'0')}</Text></View>
+          <View style={styles.surahCopy}><Text style={styles.surahName}>{item.name}</Text><Text style={styles.surahMeta}>{item.ayahs.length} آية</Text></View>
+          <Text style={styles.adhkarChevron}>‹</Text>
+        </TouchableOpacity>
+      )}/>
+      <Text style={{color:MUTED,fontSize:10,textAlign:'center',marginTop:6}}>النص: Tanzil Project • بيانات تقسيم الصفحات: Tanzil metadata</Text>
     </View>
   );
 
   return (
-    <View style={{flex:1, paddingHorizontal:12, paddingTop:8, paddingBottom:116, backgroundColor:CREAM}}>
-      <View style={{flexDirection:'row-reverse', alignItems:'center', justifyContent:'space-between', marginBottom:10, paddingHorizontal:4}}>
-        <TouchableOpacity style={styles.adhkarBack} onPress={() => setSelected(null)}>
-          <Text style={styles.adhkarBackText}>‹</Text>
-        </TouchableOpacity>
-        <View style={{flex:1, alignItems:'center'}}>
+    <View style={{flex:1,paddingHorizontal:10,paddingTop:7,paddingBottom:116,backgroundColor:CREAM}}>
+      <View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',marginBottom:8,paddingHorizontal:3}}>
+        <TouchableOpacity style={styles.adhkarBack} onPress={()=>setSelected(null)}><Text style={styles.adhkarBackText}>‹</Text></TouchableOpacity>
+        <View style={{flex:1,alignItems:'center'}}>
           <Text style={styles.pageTitle}>المصحف الشريف</Text>
-          <Text style={styles.pageSub}>الرسم العثماني • حفص عن عاصم</Text>
+          <Text style={styles.pageSub}>مصحف المدينة • حفص عن عاصم</Text>
         </View>
-        <View style={{flexDirection:'row', gap:5}}>
-          <TouchableOpacity onPress={() => setFontSize(v => Math.max(19,v-2))} style={{width:38,height:40,borderRadius:12,backgroundColor:PAPER,borderWidth:1,borderColor:LINE,alignItems:'center',justifyContent:'center'}}>
-            <Text style={{color:INK,fontWeight:'800'}}>−</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => setFontSize(v => Math.min(34,v+2))} style={{width:38,height:40,borderRadius:12,backgroundColor:PAPER,borderWidth:1,borderColor:LINE,alignItems:'center',justifyContent:'center'}}>
-            <Text style={{color:INK,fontWeight:'800'}}>+</Text>
-          </TouchableOpacity>
+        <View style={{flexDirection:'row',gap:5}}>
+          <TouchableOpacity onPress={()=>setFontSize(v=>Math.max(19,v-2))} style={{width:36,height:38,borderRadius:11,backgroundColor:PAPER,borderWidth:1,borderColor:LINE,alignItems:'center',justifyContent:'center'}}><Text style={{color:INK,fontWeight:'800'}}>−</Text></TouchableOpacity>
+          <TouchableOpacity onPress={()=>setFontSize(v=>Math.min(34,v+2))} style={{width:36,height:38,borderRadius:11,backgroundColor:PAPER,borderWidth:1,borderColor:LINE,alignItems:'center',justifyContent:'center'}}><Text style={{color:INK,fontWeight:'800'}}>+</Text></TouchableOpacity>
         </View>
       </View>
 
-      <View style={{backgroundColor:'#F8F2E8', borderColor:'#D7CDBB', borderWidth:1, borderRadius:15, paddingVertical:10, paddingHorizontal:7, marginBottom:9}}>
-        <View style={{flexDirection:'row-reverse', alignItems:'center', justifyContent:'space-around'}}>
-          <View style={{alignItems:'center', flex:1}}>
-            <Text style={{color:MUTED,fontSize:9}}>رقم السورة</Text>
-            <Text style={{color:INK,fontSize:13,fontWeight:'800',marginTop:3}}>{arabicNumber(selected.number)}</Text>
-          </View>
-          <View style={{width:1,height:30,backgroundColor:'#D7CDBB'}} />
-          <View style={{alignItems:'center', flex:1.3}}>
-            <Text style={{color:MUTED,fontSize:9}}>اسم السورة</Text>
-            <Text style={{color:INK,fontSize:13,fontWeight:'800',marginTop:3}}>{selected.name}</Text>
-          </View>
-          <View style={{width:1,height:30,backgroundColor:'#D7CDBB'}} />
-          <View style={{alignItems:'center', flex:1}}>
-            <Text style={{color:MUTED,fontSize:9}}>عدد الآيات</Text>
-            <Text style={{color:INK,fontSize:13,fontWeight:'800',marginTop:3}}>{arabicNumber(selected.ayahs.length)}</Text>
-          </View>
+      <View style={{backgroundColor:'#F8F2E8',borderColor:'#D7CDBB',borderWidth:1,borderRadius:13,paddingVertical:8,paddingHorizontal:4,marginBottom:8}}>
+        <View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-around'}}>
+          {[
+            ['عدد الآيات',arabicNumber(pageAyahs.length)],
+            ['اسم السورة',pageSurah?.name || '—'],
+            ['الجزء',arabicNumber(currentPage.juz)],
+            ['الحزب',arabicNumber(currentPage.hizb)],
+            ['الصفحة',arabicNumber(pageNumber)]
+          ].map(item=>(
+            <View key={item[0]} style={{alignItems:'center',flex:1}}>
+              <Text style={{color:MUTED,fontSize:8}}>{item[0]}</Text>
+              <Text style={{color:INK,fontSize:11,fontWeight:'800',marginTop:3}}>{item[1]}</Text>
+            </View>
+          ))}
         </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:18}}>
-        <View style={{backgroundColor:'#FBF7EF', borderWidth:1, borderColor:'#D8CEBC', borderRadius:8, paddingHorizontal:12, paddingTop:13, paddingBottom:22, shadowColor:'#6D6253', shadowOpacity:0.08, shadowRadius:8, shadowOffset:{width:0,height:2}, elevation:2}}>
-          <View style={{alignItems:'center', marginBottom:15}}>
-            <View style={{height:1, backgroundColor:'#B9A982', width:'100%'}} />
-            <View style={{marginTop:-13, backgroundColor:'#FBF7EF', paddingHorizontal:13, flexDirection:'row', alignItems:'center', justifyContent:'center'}}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:12}}>
+        <View style={{backgroundColor:'#FBF7EF',borderWidth:1,borderColor:'#D8CEBC',borderRadius:8,paddingHorizontal:12,paddingTop:13,paddingBottom:22,shadowColor:'#6D6253',shadowOpacity:0.08,shadowRadius:8,shadowOffset:{width:0,height:2},elevation:2,minHeight:470}}>
+          <View style={{alignItems:'center',marginBottom:15}}>
+            <View style={{height:1,backgroundColor:'#B9A982',width:'100%'}}/>
+            <View style={{marginTop:-13,backgroundColor:'#FBF7EF',paddingHorizontal:13,flexDirection:'row',alignItems:'center',justifyContent:'center'}}>
               <Text style={{color:'#9B895F',fontSize:17}}>❧</Text>
-              <Text style={{color:INK,fontSize:20,fontWeight:'800',marginHorizontal:12}}>سُورَةُ {selected.name}</Text>
+              <Text style={{color:INK,fontSize:19,fontWeight:'800',marginHorizontal:12}}>{pageSurah?.name ? 'سُورَةُ ' + pageSurah.name : 'المصحف الشريف'}</Text>
               <Text style={{color:'#9B895F',fontSize:17,transform:[{scaleX:-1}]}}>❧</Text>
             </View>
-            <Text style={{color:MUTED,fontSize:9,marginTop:7}}>سورة رقم {arabicNumber(selected.number)} • {arabicNumber(selected.ayahs.length)} آية</Text>
-            <View style={{height:1, backgroundColor:'#B9A982', width:'100%', marginTop:10}} />
+            <View style={{height:1,backgroundColor:'#B9A982',width:'100%',marginTop:10}}/>
           </View>
-
-          <Text selectable style={{color:'#211D18',fontFamily:'AmiriQuran_400Regular',fontSize,lineHeight:fontSize*2.25,textAlign:'justify',writingDirection:'rtl',paddingHorizontal:3}}>
-            {selected.ayahs.map((ayah,index) => (
-              <React.Fragment key={index}>
-                {ayah}
-                <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:fontSize*.72,color:'#8A7957'}}> ﴿{arabicNumber(index+1)}﴾ </Text>
+          <Text selectable style={{color:'#211D18',fontFamily:'AmiriQuran_400Regular',fontSize,lineHeight:fontSize*2.05,textAlign:'justify',writingDirection:'rtl',paddingHorizontal:3}}>
+            {pageAyahs.map((ayah,index)=>(
+              <React.Fragment key={ayah.surahNumber+':'+ayah.ayahNumber}>
+                {index>0 && pageAyahs[index-1].surahNumber!==ayah.surahNumber ? '\n\n' : ''}
+                {ayah.text}
+                <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:fontSize*.7,color:'#8A7957'}}> ﴿{arabicNumber(ayah.ayahNumber)}﴾ </Text>
               </React.Fragment>
             ))}
           </Text>
+          <View style={{marginTop:17,alignItems:'center'}}>
+            <View style={{height:1,backgroundColor:'#B9A982',width:'100%'}}/>
+            <Text style={{backgroundColor:'#FBF7EF',color:'#8A7957',fontSize:11,paddingHorizontal:12,marginTop:-9}}>﴿ {arabicNumber(pageNumber)} ﴾</Text>
+          </View>
         </View>
       </ScrollView>
 
-      <View style={{flexDirection:'row-reverse', gap:10, marginTop:5}}>
-        <TouchableOpacity disabled={selected.number===114} onPress={() => goSurah(1)} style={[styles.adhkarSecondaryButton,{flex:1,opacity:selected.number===114?0.4:1}]}>
-          <Text style={styles.adhkarSecondaryText}>السورة التالية</Text>
+      <View style={{flexDirection:'row-reverse',alignItems:'center',gap:7,marginTop:5}}>
+        <TouchableOpacity disabled={pageNumber===604} onPress={()=>movePage(1)} style={[styles.adhkarSecondaryButton,{flex:1,opacity:pageNumber===604?0.4:1}]}>
+          <Text style={styles.adhkarSecondaryText}>الصفحة التالية</Text>
         </TouchableOpacity>
-        <TouchableOpacity disabled={selected.number===1} onPress={() => goSurah(-1)} style={[styles.adhkarSecondaryButton,{flex:1,opacity:selected.number===1?0.4:1}]}>
-          <Text style={styles.adhkarSecondaryText}>السورة السابقة</Text>
+        <View style={{width:64}}>
+          <TextInput value={pageJump} onChangeText={setPageJump} onSubmitEditing={jumpToPage} keyboardType="number-pad" returnKeyType="go" maxLength={3} style={{height:42,borderRadius:12,borderWidth:1,borderColor:LINE,backgroundColor:PAPER,color:INK,textAlign:'center',fontWeight:'800'}}/>
+        </View>
+        <TouchableOpacity disabled={pageNumber===1} onPress={()=>movePage(-1)} style={[styles.adhkarSecondaryButton,{flex:1,opacity:pageNumber===1?0.4:1}]}>
+          <Text style={styles.adhkarSecondaryText}>الصفحة السابقة</Text>
         </TouchableOpacity>
       </View>
-      <Text style={{color:MUTED,fontSize:9,textAlign:'center',marginTop:7}}>النص من Tanzil Project — Uthmani 1.1 • لا يجوز تغيير النص</Text>
+      <Text style={{color:MUTED,fontSize:8,textAlign:'center',marginTop:6}}>نص Tanzil Uthmani 1.1 • حدود الصفحات والجزء والحزب من بيانات Tanzil</Text>
     </View>
   );
 }
