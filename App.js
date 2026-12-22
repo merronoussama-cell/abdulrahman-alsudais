@@ -1144,9 +1144,17 @@ function QuranReader({ onBack }) {
   const flatAyahs = useMemo(() => QURAN_SURAHS.flatMap(surah =>
     surah.ayahs.map((text,index) => ({surahNumber:surah.number,surahName:surah.name,ayahNumber:index+1,text}))
   ), []);
+  const surahOffsets = useMemo(() => {
+    let offset = 0;
+    return QURAN_SURAHS.map(surah => {
+      const start = offset;
+      offset += surah.ayahs.length;
+      return start;
+    });
+  }, []);
   const pageStartIndices = useMemo(() => MUSHAF_PAGES.map(p =>
-    flatAyahs.findIndex(a => a.surahNumber===p.sura && a.ayahNumber===p.aya)
-  ), [flatAyahs]);
+    (surahOffsets[p.sura-1] ?? 0) + p.aya - 1
+  ), [surahOffsets]);
   const currentPage = MUSHAF_PAGES[pageNumber-1] || MUSHAF_PAGES[0];
   const currentStart = pageStartIndices[pageNumber-1] ?? 0;
   const nextStart = pageStartIndices[pageNumber] ?? flatAyahs.length;
