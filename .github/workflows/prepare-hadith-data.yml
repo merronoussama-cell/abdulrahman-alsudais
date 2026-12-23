@@ -1,0 +1,68 @@
+name: Prepare verified Hadith data
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - nabta-redesign
+    paths:
+      - '.github/workflows/prepare-hadith-data.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download pinned Open Hadith Data release
+        run: |
+          curl -fL --retry 3 'https://github.com/samt-qa/open-hadith-data/releases/download/v0.1.0/open-hadith-data-0.1.0.zip' -o open-hadith-data.zip
+          echo '7d3a5f32f9a509affbb6921b8bbeaf589261e844a1e9db2a2779ea7797f20d7d  open-hadith-data.zip' | sha256sum -c -
+      - name: Extract only Sahih al-Bukhari and Sahih Muslim datasets
+        run: |
+          mkdir -p hadith-data
+          unzip -l open-hadith-data.zip | grep -E 'jsonl/(bukhari|muslim)\.jsonl\.gz$'
+          unzip -p open-hadith-data.zip jsonl/bukhari.jsonl.gz > hadith-data/bukhari.jsonl.gz
+          unzip -p open-hadith-data.zip jsonl/muslim.jsonl.gz > hadith-data/muslim.jsonl.gz
+          unzip -p open-hadith-data.zip manifest.json > hadith-data/manifest.json
+          test -s hadith-data/bukhari.jsonl.gz
+          test -s hadith-data/muslim.jsonl.gz
+      - name: Validate JSONL records and report gaps
+        run: |
+          python - <<'PY'
+          import gzip, json
+          from pathlib import Path
+          for book in ("bukhari", "muslim"):
+              path = Path(f"hadith-data/{book}.jsonl.gz")
+              seen = set()
+              count = 0
+              empty_text = 0
+              malformed = 0
+              with gzip.open(path, "rt", encoding="utf-8") as f:
+                  for line_no, line in enumerate(f, 1):
+                      try:
+                          row = json.loads(line)
+                          if not isinstance(row, dict) or not row.get("id"):
+                              malformed += 1
+                              continue
+                          if row["id"] in seen:
+                              raise SystemExit(f"Duplicate id in {book}: {row['id']}")
+                          seen.add(row["id"])
+                          count += 1
+                          if not str(row.get("matn") or row.get("text") or "").strip():
+                              empty_text += 1
+                      except json.JSONDecodeError as e:
+                          raise SystemExit(f"Invalid JSON {book}:{line_no}: {e}")
+              print(f"{book}: records={count}, empty_matn_or_text={empty_text}, malformed={malformed}")
+              if count == 0 or malformed:
+                  raise SystemExit(f"Validation failed for {book}")
+          PY
+      - name: Upload verified source data for integration
+        uses: actions/upload-artifact@v4
+        with:
+          name: NABTA-verified-hadith-source-v0.1.0
+          path: hadith-data/
+          if-no-files-found: error
+          retention-days: 14
