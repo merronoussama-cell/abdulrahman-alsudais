@@ -7,6 +7,7 @@ import { useFonts } from '@expo-google-fonts/amiri-quran/useFonts';
 import { AmiriQuran_400Regular } from '@expo-google-fonts/amiri-quran/400Regular';
 import { QURAN_SURAHS } from './src/data/quran';
 import { MUSHAF_PAGES } from './src/data/mushaf-pages';
+import HADITH_RECORDS from './src/data/hadith-records.json';
 
 const ADHKAR_CATEGORIES = [
  {
@@ -1325,10 +1326,63 @@ function QuranReader({ onBack }) {
   );
 }
 
-const HADITH_COLLECTION = [
- {id:'bukhari-1',title:'الأعمال بالنيات',text:'إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى، فَمَنْ كَانَتْ هِجْرَتُهُ إِلَى دُنْيَا يُصِيبُهَا، أَوْ إِلَى امْرَأَةٍ يَنْكِحُهَا، فَهِجْرَتُهُ إِلَى مَا هَاجَرَ إِلَيْهِ.',narrator:'عمر بن الخطاب رضي الله عنه',opening:'عن أمير المؤمنين أبي حفص عمر بن الخطاب رضي الله عنه قال: سمعت رسول الله ﷺ يقول:',source:'صحيح البخاري، حديث 1',grade:'صحيح',book:'صحيح البخاري',url:'https://dorar.net/h/cszITMVP/osoul',explanation:'يبين الحديث أن قيمة العمل وثوابه مرتبطان بالنية التي يحملها صاحبه؛ فالعمل الواحد قد تتشابه صورته الظاهرة، لكن يختلف أجره باختلاف المقصد. ومن هاجر أو عمل طلباً لمصلحة دنيوية فله ما قصده، ومن قصد بطاعته وجه الله تعالى أثيب على قصده. لذلك ينبغي للمسلم أن يتفقد نيته قبل العمل وأثناءه، ويخلصها لله.',explanationSource:'فتح الباري لابن حجر، كتاب بدء الوحي، شرح حديث «إنما الأعمال بالنيات».',explanationNote:'هذا عرض موجز للمعنى، وليس نقلاً حرفياً من الشرح.'},
- {id:'muslim-55',title:'الدين النصيحة',text:'الدِّينُ النَّصِيحَةُ. قُلْنَا: لِمَنْ؟ قَالَ: لِلَّهِ، وَلِكِتَابِهِ، وَلِرَسُولِهِ، وَلِأَئِمَّةِ الْمُسْلِمِينَ، وَعَامَّتِهِمْ.',narrator:'تميم الداري رضي الله عنه',opening:'عن تميم الداري رضي الله عنه أن رسول الله ﷺ قال:',source:'صحيح مسلم، حديث 55',grade:'صحيح',book:'صحيح مسلم',url:'https://dorar.net/h/5vmj5UPl/osoul',explanation:'يجمع الحديث أصول النصيحة في الدين: إخلاص العبودية لله، والإيمان بكتابه وتعظيمه والعمل به، واتباع الرسول ﷺ وتصديقه، وإرادة الخير لأئمة المسلمين بإعانتهم على الحق وتذكيرهم برفق، ولعامة المسلمين بإرشادهم والشفقة عليهم وكف الأذى عنهم. فالنصيحة هنا أوسع من مجرد تقديم رأي؛ إنها صدق وإخلاص وإرادة الخير.',explanationSource:'شرح النووي على صحيح مسلم، كتاب الإيمان، باب بيان أن الدين النصيحة.',explanationNote:'هذا عرض موجز للمعنى، وليس نقلاً حرفياً من الشرح.'}
-];
+const HADITH_EXPLANATIONS = {
+ 'bukhari:1': { explanation:'يبين الحديث أن قيمة العمل وثوابه مرتبطان بالنية التي يحملها صاحبه؛ فالعمل الواحد قد تتشابه صورته الظاهرة، لكن يختلف أجره باختلاف المقصد. لذلك ينبغي للمسلم أن يتفقد نيته ويخلصها لله تعالى.', source:'فتح الباري لابن حجر، كتاب بدء الوحي، شرح حديث «إنما الأعمال بالنيات».' },
+ 'muslim:55': { explanation:'يجمع الحديث أصول النصيحة في الدين: إخلاص العبودية لله، وتعظيم كتابه، واتباع رسوله ﷺ، وإرادة الخير لأئمة المسلمين وعامتهم.', source:'شرح النووي على صحيح مسلم، كتاب الإيمان، باب بيان أن الدين النصيحة.' }
+};
+
+function HadithScreen({onBack}) {
+ const [query,setQuery]=useState('');
+ const [collection,setCollection]=useState('all');
+ const [expandedExplanation,setExpandedExplanation]=useState(null);
+ const filtered=useMemo(()=>{
+  const q=query.trim().toLocaleLowerCase();
+  return HADITH_RECORDS.filter(h=>(collection==='all'||h.collection===collection)&&(!q||[h.text,h.kitab,h.bab,String(h.number??'')].some(v=>String(v||'').toLocaleLowerCase().includes(q))));
+ },[query,collection]);
+ const header=(
+  <View>
+   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:18}}>
+    <TouchableOpacity onPress={onBack} style={{width:42,height:42,borderRadius:22,backgroundColor:PAPER,borderWidth:1,borderColor:LINE,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:25,color:INK}}>‹</Text></TouchableOpacity>
+    <View style={{alignItems:'flex-end',flex:1,marginRight:12}}><Text style={styles.pageTitle}>الأحاديث النبوية</Text><Text style={styles.pageSub}>روايات الصحيحين بنص الطبعة المعتمدة</Text></View>
+    <Text style={{fontSize:27,color:'#9A875C'}}>▥</Text>
+   </View>
+   <View style={{backgroundColor:'#F8F1E5',borderWidth:1,borderColor:'#D8CCB4',borderRadius:16,padding:14,marginBottom:14}}>
+    <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:19,color:INK,textAlign:'right',lineHeight:32}}>مِنْ هَدْيِ النَّبِيِّ ﷺ</Text>
+    <Text style={{fontSize:11,color:MUTED,textAlign:'right',marginTop:4}}>النص والإسناد محفوظان كما وردا في مصدر البيانات، دون إنشاء صيغة رواية أو نسبة راوٍ بالتخمين.</Text>
+   </View>
+   <TextInput value={query} onChangeText={setQuery} placeholder="ابحث في نص الحديث أو الكتاب أو الرقم..." placeholderTextColor={MUTED} style={{height:48,borderRadius:13,borderWidth:1,borderColor:LINE,backgroundColor:PAPER,paddingHorizontal:14,textAlign:'right',color:INK,marginBottom:12}}/>
+   <View style={{flexDirection:'row-reverse',gap:8,marginBottom:14}}>
+    {[{id:'all',label:'الكل'},{id:'bukhari',label:'البخاري'},{id:'muslim',label:'مسلم'}].map(item=><TouchableOpacity key={item.id} onPress={()=>setCollection(item.id)} style={{paddingHorizontal:15,paddingVertical:9,borderRadius:12,backgroundColor:collection===item.id?INK:PAPER,borderWidth:1,borderColor:collection===item.id?INK:LINE}}><Text style={{fontSize:12,fontWeight:'800',color:collection===item.id?PAPER:INK}}>{item.label}</Text></TouchableOpacity>)}
+   </View>
+   <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
+    <Text style={{fontSize:14,fontWeight:'800',color:INK}}>مكتبة الأحاديث</Text><Text style={{fontSize:11,color:MUTED}}>{filtered.length.toLocaleString('ar')} رواية</Text>
+   </View>
+  </View>
+ );
+ return <View style={{flex:1,paddingHorizontal:18,paddingTop:16,paddingBottom:78}}>
+  <FlatList data={filtered} keyExtractor={h=>h.id} ListHeaderComponent={header} keyboardShouldPersistTaps="handled" initialNumToRender={8} maxToRenderPerBatch={8} windowSize={7} removeClippedSubviews
+   ListEmptyComponent={<Text style={{textAlign:'center',color:MUTED,padding:25}}>لا توجد نتائج مطابقة للبحث.</Text>}
+   renderItem={({item:h})=>{
+    const sourceName=h.collection==='bukhari'?'صحيح البخاري':'صحيح مسلم';
+    const explanation=HADITH_EXPLANATIONS[h.id];
+    return <View style={{backgroundColor:PAPER,borderWidth:1,borderColor:LINE,borderRadius:16,padding:15,marginBottom:12}}>
+     <View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',marginBottom:10}}>
+      <Text style={{fontSize:15,fontWeight:'800',color:INK,flex:1,textAlign:'right'}}>{sourceName}</Text>
+      <View style={{backgroundColor:'#EEE7D8',paddingHorizontal:10,paddingVertical:5,borderRadius:10}}><Text style={{fontSize:10,color:'#766747'}}>{h.number==null?'غير مرقم':'حديث '+h.number}</Text></View>
+     </View>
+     <Text selectable style={{fontFamily:'AmiriQuran_400Regular',fontSize:19,lineHeight:36,color:INK,textAlign:'right'}}>{h.text}</Text>
+     <View style={{height:1,backgroundColor:LINE,marginVertical:12}}/>
+     <Text style={{fontSize:11,color:MUTED,textAlign:'right'}}>كتاب: {h.kitab||'غير محدد في بيانات الطبعة'}</Text>
+     {!!h.bab&&<Text style={{fontSize:11,color:MUTED,textAlign:'right',marginTop:5}}>الباب: {h.bab}</Text>}
+     <Text style={{fontSize:11,color:'#8A7957',textAlign:'right',marginTop:7}}>المصدر: {h.edition}</Text>
+     {explanation&&<TouchableOpacity onPress={()=>setExpandedExplanation(expandedExplanation===h.id?null:h.id)} style={{alignSelf:'flex-end',marginTop:12,paddingHorizontal:13,paddingVertical:9,borderRadius:11,backgroundColor:'#EAE3D7',borderWidth:1,borderColor:'#D8CCB4'}}><Text style={{fontSize:12,color:INK,fontWeight:'800'}}>{expandedExplanation===h.id?'إخفاء المعنى':'معنى الحديث'}</Text></TouchableOpacity>}
+     {explanation&&expandedExplanation===h.id&&<View style={{marginTop:9,backgroundColor:'#F8F1E5',borderRadius:12,padding:12}}><Text style={{fontSize:13,lineHeight:24,color:INK,textAlign:'right'}}>{explanation.explanation}</Text><Text style={{fontSize:10,lineHeight:18,color:MUTED,textAlign:'right',marginTop:8}}>مرجع المعنى: {explanation.source}</Text><Text style={{fontSize:10,color:MUTED,textAlign:'right',marginTop:4}}>هذا تلخيص للمعنى وليس نقلاً حرفياً من الشرح.</Text></View>}
+    </View>;
+   }}
+   ListFooterComponent={<Text style={{fontSize:10,color:MUTED,textAlign:'center',lineHeight:18,marginTop:5,marginBottom:10}}>البيانات: Open Hadith Data v0.1.0، معتمدة على طبعات شامِلة موضحة في بيانات المصدر. رُوعي إبقاء النص الكامل كما ورد، بما فيه الإسناد، ولم تُحذف السجلات التي لم يتوفر لها فصل موثوق بين الإسناد والمتن.</Text>}
+  />
+ </View>;
+}
 
 function HadithScreen({onBack}) {
  const [query,setQuery]=useState('');
