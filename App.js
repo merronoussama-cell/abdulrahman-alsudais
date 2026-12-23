@@ -1326,8 +1326,8 @@ function QuranReader({ onBack }) {
 }
 
 const HADITH_COLLECTION = [
- {id:'bukhari-1',title:'الأعمال بالنيات',text:'إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى، فَمَنْ كَانَتْ هِجْرَتُهُ إِلَى دُنْيَا يُصِيبُهَا، أَوْ إِلَى امْرَأَةٍ يَنْكِحُهَا، فَهِجْرَتُهُ إِلَى مَا هَاجَرَ إِلَيْهِ.',narrator:'عمر بن الخطاب رضي الله عنه',source:'صحيح البخاري، حديث 1',grade:'صحيح',book:'صحيح البخاري',url:'https://dorar.net/h/cszITMVP/osoul'},
- {id:'muslim-55',title:'الدين النصيحة',text:'الدِّينُ النَّصِيحَةُ. قُلْنَا: لِمَنْ؟ قَالَ: لِلَّهِ، وَلِكِتَابِهِ، وَلِرَسُولِهِ، وَلِأَئِمَّةِ الْمُسْلِمِينَ، وَعَامَّتِهِمْ.',narrator:'تميم الداري رضي الله عنه',source:'صحيح مسلم، حديث 55',grade:'صحيح',book:'صحيح مسلم',url:'https://dorar.net/h/5vmj5UPl/osoul'}
+ {id:'bukhari-1',title:'الأعمال بالنيات',text:'إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى، فَمَنْ كَانَتْ هِجْرَتُهُ إِلَى دُنْيَا يُصِيبُهَا، أَوْ إِلَى امْرَأَةٍ يَنْكِحُهَا، فَهِجْرَتُهُ إِلَى مَا هَاجَرَ إِلَيْهِ.',narrator:'عمر بن الخطاب رضي الله عنه',opening:'عن أمير المؤمنين أبي حفص عمر بن الخطاب رضي الله عنه قال: سمعت رسول الله ﷺ يقول:',source:'صحيح البخاري، حديث 1',grade:'صحيح',book:'صحيح البخاري',url:'https://dorar.net/h/cszITMVP/osoul'},
+ {id:'muslim-55',title:'الدين النصيحة',text:'الدِّينُ النَّصِيحَةُ. قُلْنَا: لِمَنْ؟ قَالَ: لِلَّهِ، وَلِكِتَابِهِ، وَلِرَسُولِهِ، وَلِأَئِمَّةِ الْمُسْلِمِينَ، وَعَامَّتِهِمْ.',narrator:'تميم الداري رضي الله عنه',opening:'عن تميم الداري رضي الله عنه أن رسول الله ﷺ قال:',source:'صحيح مسلم، حديث 55',grade:'صحيح',book:'صحيح مسلم',url:'https://dorar.net/h/5vmj5UPl/osoul'}
 ];
 
 function HadithScreen({onBack}) {
@@ -1352,6 +1352,7 @@ function HadithScreen({onBack}) {
    <View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',marginBottom:12}}>
     <Text style={{fontSize:15,fontWeight:'800',color:INK}}>{h.title}</Text><View style={{backgroundColor:'#EEE7D8',paddingHorizontal:10,paddingVertical:5,borderRadius:10}}><Text style={{fontSize:10,color:'#766747'}}>{h.grade}</Text></View>
    </View>
+   <Text selectable style={{fontFamily:'AmiriQuran_400Regular',fontSize:17,lineHeight:32,color:'#786744',textAlign:'right',marginBottom:7}}>{h.opening}</Text>
    <Text selectable style={{fontFamily:'AmiriQuran_400Regular',fontSize:20,lineHeight:38,color:INK,textAlign:'right'}}>{'«'+h.text+'»'}</Text>
    <Text style={{fontSize:11,color:MUTED,textAlign:'right',marginTop:12}}>الراوي: {h.narrator}</Text>
    <View style={{height:1,backgroundColor:LINE,marginVertical:10}}/>
