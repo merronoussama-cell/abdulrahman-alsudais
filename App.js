@@ -1071,7 +1071,7 @@ export default function App() {
       )}
 
       {screen === 'quran' && <QuranReader onBack={showBack} />}
-      {screen === 'hadith' && <ModulePlaceholder title="الأحاديث النبوية" subtitle="مكتبة حديث موثّقة" description="لن نعرض أحاديث قبل استيراد نصوصها ومراجعها ودرجاتها من مصادر يمكن التحقق منها." icon="▥" />}
+      {screen === 'hadith' && <HadithScreen onBack={() => setScreen('home')} />}
       {screen === 'adhkar' && <AdhkarScreen onBack={() => setScreen('home')} />}
       {screen === 'plant' && (
         <ScrollView contentContainerStyle={styles.plantPage}>
@@ -1323,6 +1323,45 @@ function QuranReader({ onBack }) {
       <Text style={{color:MUTED,fontSize:8,textAlign:'center',marginTop:6}}>نص Tanzil Uthmani 1.1 • حدود الصفحات والجزء والحزب من بيانات Tanzil</Text>
     </View>
   );
+}
+
+const HADITH_COLLECTION = [
+ {id:'bukhari-1',title:'الأعمال بالنيات',text:'إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى، فَمَنْ كَانَتْ هِجْرَتُهُ إِلَى دُنْيَا يُصِيبُهَا، أَوْ إِلَى امْرَأَةٍ يَنْكِحُهَا، فَهِجْرَتُهُ إِلَى مَا هَاجَرَ إِلَيْهِ.',narrator:'عمر بن الخطاب رضي الله عنه',source:'صحيح البخاري، حديث 1',grade:'صحيح',book:'صحيح البخاري',url:'https://dorar.net/h/cszITMVP/osoul'},
+ {id:'muslim-55',title:'الدين النصيحة',text:'الدِّينُ النَّصِيحَةُ. قُلْنَا: لِمَنْ؟ قَالَ: لِلَّهِ، وَلِكِتَابِهِ، وَلِرَسُولِهِ، وَلِأَئِمَّةِ الْمُسْلِمِينَ، وَعَامَّتِهِمْ.',narrator:'تميم الداري رضي الله عنه',source:'صحيح مسلم، حديث 55',grade:'صحيح',book:'صحيح مسلم',url:'https://dorar.net/h/5vmj5UPl/osoul'}
+];
+
+function HadithScreen({onBack}) {
+ const [query,setQuery]=useState('');
+ const [expanded,setExpanded]=useState(null);
+ const filtered=HADITH_COLLECTION.filter(h=>[h.title,h.text,h.narrator,h.source].some(v=>v.includes(query.trim())));
+ return <ScrollView style={{flex:1}} contentContainerStyle={{paddingHorizontal:18,paddingTop:16,paddingBottom:130}}>
+  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:18}}>
+   <TouchableOpacity onPress={onBack} style={{width:42,height:42,borderRadius:22,backgroundColor:PAPER,borderWidth:1,borderColor:LINE,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:25,color:INK}}>‹</Text></TouchableOpacity>
+   <View style={{alignItems:'flex-end',flex:1,marginRight:12}}><Text style={styles.pageTitle}>الأحاديث النبوية</Text><Text style={styles.pageSub}>أحاديث موثّقة من الصحيحين</Text></View>
+   <Text style={{fontSize:27,color:'#9A875C'}}>▥</Text>
+  </View>
+  <View style={{backgroundColor:'#F8F1E5',borderWidth:1,borderColor:'#D8CCB4',borderRadius:16,padding:14,marginBottom:14}}>
+   <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:19,color:INK,textAlign:'right',lineHeight:32}}>مِنْ هَدْيِ النَّبِيِّ ﷺ</Text>
+   <Text style={{fontSize:11,color:MUTED,textAlign:'right',marginTop:4}}>اقرأ الحديث مع راويه ومصدره ورقم الرواية.</Text>
+  </View>
+  <TextInput value={query} onChangeText={setQuery} placeholder="ابحث في نص الحديث أو عنوانه..." placeholderTextColor={MUTED} style={{height:48,borderRadius:13,borderWidth:1,borderColor:LINE,backgroundColor:PAPER,paddingHorizontal:14,textAlign:'right',color:INK,marginBottom:14}}/>
+  <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
+   <Text style={{fontSize:14,fontWeight:'800',color:INK}}>مكتبة الأحاديث</Text><Text style={{fontSize:11,color:MUTED}}>{filtered.length} حديث</Text>
+  </View>
+  {filtered.map((h,i)=><View key={h.id} style={{backgroundColor:PAPER,borderWidth:1,borderColor:LINE,borderRadius:16,padding:15,marginBottom:12}}>
+   <View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',marginBottom:12}}>
+    <Text style={{fontSize:15,fontWeight:'800',color:INK}}>{h.title}</Text><View style={{backgroundColor:'#EEE7D8',paddingHorizontal:10,paddingVertical:5,borderRadius:10}}><Text style={{fontSize:10,color:'#766747'}}>{h.grade}</Text></View>
+   </View>
+   <Text selectable style={{fontFamily:'AmiriQuran_400Regular',fontSize:20,lineHeight:38,color:INK,textAlign:'right'}}>{'«'+h.text+'»'}</Text>
+   <Text style={{fontSize:11,color:MUTED,textAlign:'right',marginTop:12}}>الراوي: {h.narrator}</Text>
+   <View style={{height:1,backgroundColor:LINE,marginVertical:10}}/>
+   <Text style={{fontSize:12,fontWeight:'700',color:'#8A7957',textAlign:'right'}}>{h.source}</Text>
+   <TouchableOpacity onPress={()=>setExpanded(expanded===h.id?null:h.id)} style={{alignSelf:'flex-end',paddingTop:10}}><Text style={{fontSize:12,color:'#8A7957',fontWeight:'700'}}>{expanded===h.id?'إخفاء التفاصيل':'تفاصيل التخريج والمصدر'}</Text></TouchableOpacity>
+   {expanded===h.id&&<View style={{marginTop:8,backgroundColor:'#F8F1E5',borderRadius:10,padding:10}}><Text style={{fontSize:11,color:INK,textAlign:'right'}}>المجموعة: {h.book} • الحكم: {h.grade}</Text><TouchableOpacity onPress={()=>Linking.openURL(h.url)} style={{alignSelf:'flex-end',marginTop:8}}><Text style={{fontSize:11,color:'#806B42',textDecorationLine:'underline'}}>فتح التوثيق في الموسوعة الحديثية – الدرر السنية</Text></TouchableOpacity></View>}
+  </View>)}
+  {!filtered.length&&<Text style={{textAlign:'center',color:MUTED,padding:25}}>لا توجد نتائج مطابقة للبحث.</Text>}
+  <Text style={{fontSize:10,color:MUTED,textAlign:'center',marginTop:5}}>المصدر: صحيح البخاري وصحيح مسلم • تُراجع بيانات كل رواية قبل إضافة المزيد.</Text>
+ </ScrollView>;
 }
 
 function AdhkarScreen({ onBack }) {
