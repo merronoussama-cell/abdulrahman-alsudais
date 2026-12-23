@@ -35,6 +35,19 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
+      - name: Download and verify pinned hadith source data
+        run: |
+          curl -fL --retry 3 'https://github.com/samt-qa/open-hadith-data/releases/download/v0.1.0/open-hadith-data-0.1.0.zip' -o open-hadith-data.zip
+          echo '7d3a5f32f9a509affbb6921b8bbeaf589261e844a1e9db2a2779ea7797f20d7d  open-hadith-data.zip' | sha256sum -c -
+          mkdir -p hadith-data
+          unzip -p open-hadith-data.zip open-hadith-data-0.1.0/jsonl/bukhari.jsonl.gz > hadith-data/bukhari.jsonl.gz
+          unzip -p open-hadith-data.zip open-hadith-data-0.1.0/jsonl/muslim.jsonl.gz > hadith-data/muslim.jsonl.gz
+          test -s hadith-data/bukhari.jsonl.gz
+          test -s hadith-data/muslim.jsonl.gz
+
+      - name: Build lossless hadith JSON asset
+        run: python3 scripts/build_hadith_data.py
+
       - name: Install JavaScript dependencies
         run: npm install
 
