@@ -24,9 +24,9 @@ jobs:
         run: |
           mkdir -p hadith-data
           unzip -l open-hadith-data.zip | grep -E 'jsonl/(bukhari|muslim)\.jsonl\.gz$'
-          unzip -p open-hadith-data.zip jsonl/bukhari.jsonl.gz > hadith-data/bukhari.jsonl.gz
-          unzip -p open-hadith-data.zip jsonl/muslim.jsonl.gz > hadith-data/muslim.jsonl.gz
-          unzip -p open-hadith-data.zip manifest.json > hadith-data/manifest.json
+          unzip -p open-hadith-data.zip open-hadith-data-0.1.0/jsonl/bukhari.jsonl.gz > hadith-data/bukhari.jsonl.gz
+          unzip -p open-hadith-data.zip open-hadith-data-0.1.0/jsonl/muslim.jsonl.gz > hadith-data/muslim.jsonl.gz
+          unzip -p open-hadith-data.zip open-hadith-data-0.1.0/manifest.json > hadith-data/manifest.json
           test -s hadith-data/bukhari.jsonl.gz
           test -s hadith-data/muslim.jsonl.gz
       - name: Validate JSONL records and report gaps
