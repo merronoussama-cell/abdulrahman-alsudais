@@ -1384,44 +1384,6 @@ function HadithScreen({onBack}) {
  </View>;
 }
 
-function HadithScreen({onBack}) {
- const [query,setQuery]=useState('');
- const [expanded,setExpanded]=useState(null);
- const [expandedExplanation,setExpandedExplanation]=useState(null);
- const filtered=HADITH_COLLECTION.filter(h=>[h.title,h.text,h.narrator,h.source].some(v=>v.includes(query.trim())));
- return <ScrollView style={{flex:1}} contentContainerStyle={{paddingHorizontal:18,paddingTop:16,paddingBottom:130}}>
-  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:18}}>
-   <TouchableOpacity onPress={onBack} style={{width:42,height:42,borderRadius:22,backgroundColor:PAPER,borderWidth:1,borderColor:LINE,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:25,color:INK}}>‹</Text></TouchableOpacity>
-   <View style={{alignItems:'flex-end',flex:1,marginRight:12}}><Text style={styles.pageTitle}>الأحاديث النبوية</Text><Text style={styles.pageSub}>أحاديث موثّقة من الصحيحين</Text></View>
-   <Text style={{fontSize:27,color:'#9A875C'}}>▥</Text>
-  </View>
-  <View style={{backgroundColor:'#F8F1E5',borderWidth:1,borderColor:'#D8CCB4',borderRadius:16,padding:14,marginBottom:14}}>
-   <Text style={{fontFamily:'AmiriQuran_400Regular',fontSize:19,color:INK,textAlign:'right',lineHeight:32}}>مِنْ هَدْيِ النَّبِيِّ ﷺ</Text>
-   <Text style={{fontSize:11,color:MUTED,textAlign:'right',marginTop:4}}>اقرأ الحديث مع راويه ومصدره ورقم الرواية.</Text>
-  </View>
-  <TextInput value={query} onChangeText={setQuery} placeholder="ابحث في نص الحديث أو عنوانه..." placeholderTextColor={MUTED} style={{height:48,borderRadius:13,borderWidth:1,borderColor:LINE,backgroundColor:PAPER,paddingHorizontal:14,textAlign:'right',color:INK,marginBottom:14}}/>
-  <View style={{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
-   <Text style={{fontSize:14,fontWeight:'800',color:INK}}>مكتبة الأحاديث</Text><Text style={{fontSize:11,color:MUTED}}>{filtered.length} حديث</Text>
-  </View>
-  {filtered.map((h,i)=><View key={h.id} style={{backgroundColor:PAPER,borderWidth:1,borderColor:LINE,borderRadius:16,padding:15,marginBottom:12}}>
-   <View style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',marginBottom:12}}>
-    <Text style={{fontSize:15,fontWeight:'800',color:INK}}>{h.title}</Text><View style={{backgroundColor:'#EEE7D8',paddingHorizontal:10,paddingVertical:5,borderRadius:10}}><Text style={{fontSize:10,color:'#766747'}}>{h.grade}</Text></View>
-   </View>
-   <Text selectable style={{fontFamily:'AmiriQuran_400Regular',fontSize:17,lineHeight:32,color:'#786744',textAlign:'right',marginBottom:7}}>{h.opening}</Text>
-   <Text selectable style={{fontFamily:'AmiriQuran_400Regular',fontSize:20,lineHeight:38,color:INK,textAlign:'right'}}>{'«'+h.text+'»'}</Text>
-   <Text style={{fontSize:11,color:MUTED,textAlign:'right',marginTop:12}}>الراوي: {h.narrator}</Text>
-   <View style={{height:1,backgroundColor:LINE,marginVertical:10}}/>
-   <Text style={{fontSize:12,fontWeight:'700',color:'#8A7957',textAlign:'right'}}>{h.source}</Text>
-   <TouchableOpacity onPress={()=>setExpanded(expanded===h.id?null:h.id)} style={{alignSelf:'flex-end',paddingTop:10}}><Text style={{fontSize:12,color:'#8A7957',fontWeight:'700'}}>{expanded===h.id?'إخفاء التفاصيل':'تفاصيل التخريج والمصدر'}</Text></TouchableOpacity>
-   <TouchableOpacity onPress={()=>setExpandedExplanation(expandedExplanation===h.id?null:h.id)} style={{alignSelf:'flex-end',marginTop:10,paddingHorizontal:14,paddingVertical:10,borderRadius:12,backgroundColor:'#EAE3D7',borderWidth:1,borderColor:'#D8CCB4'}}><Text style={{fontSize:13,color:INK,fontWeight:'800'}}>{expandedExplanation===h.id?'إخفاء تفسير الحديث':'تفسير الحديث'}</Text></TouchableOpacity>
-   {expandedExplanation===h.id&&<View style={{marginTop:10,backgroundColor:'#F8F1E5',borderWidth:1,borderColor:'#E5DDCF',borderRadius:13,padding:13}}><Text style={{fontSize:13,fontWeight:'900',color:INK,textAlign:'right',marginBottom:8}}>شرح ومعنى الحديث</Text><Text selectable style={{fontSize:13,lineHeight:25,color:INK,textAlign:'right'}}>{h.explanation}</Text><View style={{height:1,backgroundColor:LINE,marginVertical:10}}/><Text style={{fontSize:11,fontWeight:'800',color:'#806B42',textAlign:'right'}}>مرجع الشرح</Text><Text style={{fontSize:11,lineHeight:19,color:MUTED,textAlign:'right',marginTop:4}}>{h.explanationSource}</Text><Text style={{fontSize:10,color:MUTED,textAlign:'right',marginTop:7}}>{h.explanationNote}</Text></View>}
-   {expanded===h.id&&<View style={{marginTop:8,backgroundColor:'#F8F1E5',borderRadius:10,padding:10}}><Text style={{fontSize:11,color:INK,textAlign:'right'}}>المجموعة: {h.book} • الحكم: {h.grade}</Text><TouchableOpacity onPress={()=>Linking.openURL(h.url)} style={{alignSelf:'flex-end',marginTop:8}}><Text style={{fontSize:11,color:'#806B42',textDecorationLine:'underline'}}>فتح التوثيق في الموسوعة الحديثية – الدرر السنية</Text></TouchableOpacity></View>}
-  </View>)}
-  {!filtered.length&&<Text style={{textAlign:'center',color:MUTED,padding:25}}>لا توجد نتائج مطابقة للبحث.</Text>}
-  <Text style={{fontSize:10,color:MUTED,textAlign:'center',marginTop:5}}>المصدر: صحيح البخاري وصحيح مسلم • تُراجع بيانات كل رواية قبل إضافة المزيد.</Text>
- </ScrollView>;
-}
-
 function AdhkarScreen({ onBack }) {
  const [selected,setSelected]=useState(null),[index,setIndex]=useState(0),[counts,setCounts]=useState({}),[completed,setCompleted]=useState({}),[loaded,setLoaded]=useState(false),[finished,setFinished]=useState(false);
  const storageKey='nabta.adhkar.progress.v1';
